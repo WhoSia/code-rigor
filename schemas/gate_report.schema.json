@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/WhoSia/code-rigor/main/schemas/gate_report.schema.json",
+  "title": "code-rigor report",
+  "type": "object",
+  "required": ["tool", "version", "files_checked", "summary", "findings", "next_action"],
+  "properties": {
+    "tool": {"const": "code-rigor"},
+    "version": {"type": "string"},
+    "files_checked": {"type": "integer", "minimum": 0},
+    "summary": {
+      "type": "object",
+      "required": ["errors", "warnings"],
+      "properties": {
+        "errors": {"type": "integer", "minimum": 0},
+        "warnings": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate", "severity", "file", "line", "message", "fix", "classic"],
+        "properties": {
+          "gate": {
+            "enum": [
+              "G1_NESTED_SCAN",
+              "G2_ERROR_SWALLOW",
+              "G3_REGEX_NESTED",
+              "G4_SQL_UNSAFE",
+              "G5_SECRET_OR_UNSAFE",
+              "G6_CONTRACT_MISSING",
+              "G7_COMPLEXITY_BUDGET"
+            ]
+          },
+          "severity": {"enum": ["error", "warning"]},
+          "file": {"type": "string"},
+          "line": {"type": "integer", "minimum": 1},
+          "message": {"type": "string"},
+          "fix": {"type": "string"},
+          "classic": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "next_action": {"type": "string", "pattern": "^NEXT: "}
+  },
+  "additionalProperties": false
+}
