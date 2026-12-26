@@ -43,6 +43,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "min_secret_length": 8,
     "brief_limit": 5,
     "text_limit": 25,
+    "constant_loop_max": 64,
     "skip_dirs": [".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", ".mypy_cache", ".pytest_cache"],
     "extensions": [".py", ".sql", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".go", ".rs", ".java", ".kt", ".rb", ".c", ".h", ".cpp", ".hpp", ".cs", ".sh"],
 }
@@ -124,6 +125,12 @@ class Report:
 def _mk(gate: str, severity: str, file: str, line: int, message: str, fix: str) -> Finding:
     return Finding(gate=gate, severity=severity, file=file, line=line,
                    message=message, fix=fix, classic=GATES[gate]["classic"])
+
+
+def _with_related(f: Finding, lines: Iterable[int]) -> Finding:
+    """Attach the loop-header lines of the flagged chain (not serialized; read by apply_suppressions)."""
+    f.related_lines = tuple(sorted({ln for ln in lines if ln}))  # type: ignore[attr-defined]
+    return f
 
 
 def load_config(path: str | None) -> dict[str, Any]:
@@ -464,37 +471,296 @@ def _max_control_nesting(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[in
 
 # ---------------------------------------------------------------- brace-language / SQL text gates
 
+_SIMPLE_ELEM_RE = re.compile(r"^\s*(?:[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|true|false|null|None|'[^']*'|\"[^\"]*\")\s*$")
+_ITER_METHOD_SUFFIX_RE = re.compile(r"(?:\.(?:iter|iter_mut|into_iter|enumerate|rev|keys|values|entries|chars|clone)\(\))+$")
+
+
+def _strip_brace_noise(line: str, in_block: bool) -> tuple[str, bool]:
+    """Blank out // and /* */ comments and string contents while keeping bracket columns."""
+    out: list[str] = []
+    i = 0
+    n = len(line)
+    quote: str | None = None
+    while i < n:
+        ch = line[i]
+        if in_block:
+            if ch == "*" and i + 1 < n and line[i + 1] == "/":
+                in_block = False
+                i += 2
+            else:
+                out.append(" ")
+                i += 1
+            continue
+        if quote:
+            if ch == "\\" and i + 1 < n:
+                out.append("  ")
+                i += 2
+                continue
+            if ch == quote:
+                out.append(ch)
+                quote = None
+            else:
+                out.append(" ")
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and line[i + 1] == "/":
+            break
+        if ch == "/" and i + 1 < n and line[i + 1] == "*":
+            in_block = True
+            i += 2
+            continue
+        if ch in ("'", '"', "`"):
+            quote = ch
+        out.append(ch)
+        i += 1
+    return "".join(out), in_block
+
+
+def _split_top_level(text: str, sep: str = ",") -> list[str]:
+    """Split on a separator that is outside (), [], {} nesting."""
+    parts: list[str] = []
+    depth = 0
+    start = 0
+    for i, ch in enumerate(text):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        elif ch == sep and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return parts
+
+
+def _match_bracket(code: str, start: int) -> str | None:
+    """Return the text inside the bracket pair opening at `start` (quote noise already blanked)."""
+    opener = code[start]
+    closer = {"[": "]", "{": "}", "(": ")"}[opener]
+    depth = 0
+    for i in range(start, len(code)):
+        ch = code[i]
+        if ch == opener:
+            depth += 1
+        elif ch == closer:
+            depth -= 1
+            if depth == 0:
+                return code[start + 1:i]
+    return None
+
+
+def _find_constant_names(src: str, max_len: int) -> tuple[dict[str, int], dict[str, int]]:
+    """Collect small numeric and collection constants declared in a brace-language source."""
+    cleaned: list[str] = []
+    in_block = False
+    for line in src.splitlines():
+        code, in_block = _strip_brace_noise(line, in_block)
+        cleaned.append(code)
+    code = "\n".join(cleaned)
+    ints: dict[str, int] = {}
+    colls: dict[str, int] = {}
+    num_re = re.compile(r"\b([A-Za-z_$][\w$]*)[ \t]*(?::[ \t]*[A-Za-z_$][\w$<>,\[\] \t]*?)?[ \t]*=[ \t]*(\d+)[ \t]*[;,)]?[ \t]*$", re.M)
+    for m in num_re.finditer(code):
+        val = int(m.group(2))
+        if val <= 1000:
+            ints[m.group(1)] = val
+    coll_re = re.compile(r"\b([A-Za-z_$][\w$]*)[ \t]*(?::[ \t]*[^=\n]+?)?[ \t]*=[ \t]*(?:Object\.freeze\([ \t]*)?([\[{])")
+    for m in coll_re.finditer(code):
+        name, opener = m.group(1), m.group(2)
+        if name in ("if", "for", "while", "return", "const", "let", "var", "function"):
+            continue
+        inner = _match_bracket(code, m.end() - 1)
+        if inner is None:
+            continue
+        if opener == "[":
+            if ";" in inner:
+                parts = inner.split(";")
+                if len(parts) == 2 and _SIMPLE_ELEM_RE.match(parts[0]) and parts[1].strip().isdigit() and int(parts[1].strip()) <= max_len:
+                    colls[name] = int(parts[1].strip())
+                continue
+            elems = [e for e in _split_top_level(inner) if e.strip()]
+            if elems and len(elems) <= max_len and all(_SIMPLE_ELEM_RE.match(e) for e in elems):
+                colls[name] = len(elems)
+        else:
+            elems = [e for e in _split_top_level(inner) if e.strip()]
+            if elems and len(elems) <= max_len and all(":" in e for e in elems):
+                colls[name] = len(elems)
+    return ints, colls
+
+
+def _find_header_end(code: str, start: int) -> int:
+    """Index where a loop header ends: the block-opening `{`, a statement `;`, or end of line."""
+    depth = 0
+    for i in range(start, len(code)):
+        ch = code[i]
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch in "{;":
+            return i
+    return len(code)
+
+
+def _brace_iterable_constant(text: str, ints: dict[str, int], colls: dict[str, int], bound_names: frozenset[str], max_len: int) -> bool:
+    """True when a for-of/for-in iterable is a small constant array/object or a linear partition element."""
+    t = text.strip()
+    while True:
+        t2 = _ITER_METHOD_SUFFIX_RE.sub("", t).strip()
+        t2 = re.sub(r"^&(?:mut[ \t]+)?", "", t2).strip()
+        t2 = re.sub(r"^[*]+", "", t2).strip()
+        if t2 == t:
+            break
+        t = t2
+    if re.fullmatch(r"[A-Za-z_$][\w$]*", t):
+        return t in colls or t in bound_names
+    if t.startswith("[") and t.endswith("]"):
+        inner = t[1:-1].strip()
+        if not inner:
+            return True
+        if ";" in inner:
+            parts = inner.split(";")
+            return len(parts) == 2 and bool(_SIMPLE_ELEM_RE.match(parts[0])) and parts[1].strip().isdigit() and int(parts[1].strip()) <= max_len
+        elems = [e for e in _split_top_level(inner) if e.strip()]
+        return len(elems) <= max_len and all(_SIMPLE_ELEM_RE.match(e) for e in elems)
+    m = re.fullmatch(r"Object\.(?:keys|values|entries)\([ \t]*([A-Za-z_$][\w$]*)[ \t]*\)", t)
+    if m:
+        return m.group(1) in colls
+    m = re.fullmatch(r"(-?\d+|[A-Za-z_$][\w$]*)[ \t]*\.\.[ \t]*=?[ \t]*(-?\d+|[A-Za-z_$][\w$]*)", t)
+    if m:
+        def _cv(tok: str) -> int | None:
+            if re.fullmatch(r"-?\d+", tok):
+                return int(tok)
+            return ints.get(tok)
+        lo, hi = _cv(m.group(1)), _cv(m.group(2))
+        return lo is not None and hi is not None and 0 <= hi - lo <= max_len
+    return False
+
+
+def _brace_bindings(before: str) -> frozenset[str]:
+    """Names declared by the loop variable part of a for-of/for-in header."""
+    words = [w for w in re.findall(r"[A-Za-z_$][\w$]*", before)
+             if w not in ("const", "let", "var", "mut", "ref", "of", "in")]
+    return frozenset(words)
+
+
+def _brace_header_info(word: str, rest: str, ints: dict[str, int], colls: dict[str, int],
+                       bound_names: frozenset[str], max_len: int) -> tuple[bool, frozenset[str]]:
+    """Classify a loop header (text after the keyword): (bounded_by_constant_or_partition, bindings)."""
+    if word != "for":
+        return False, frozenset()
+    r = rest.strip()
+    if r.startswith("(") and r.endswith(")"):
+        r = r[1:-1].strip()
+    if ";" in r:
+        parts = [p.strip() for p in r.split(";")]
+        if len(parts) != 3:
+            return False, frozenset()
+        bindings = _brace_bindings(parts[0].split("=")[0]) if "=" in parts[0] else frozenset()
+        init = re.search(r"=\s*(\d+)", parts[0])
+        cond = re.search(r"(?:<=|>=|<|>|!=|==)\s*(\d+|[A-Za-z_$][\w$]*)", parts[1])
+        if not init or not cond or int(init.group(1)) > max_len:
+            return False, bindings
+        rhs = cond.group(1)
+        limit = int(rhs) if rhs.isdigit() else ints.get(rhs)
+        return (limit is not None and limit <= max_len), bindings
+    sep = re.search(r"[ \t]+(?:of|in)[ \t]+", r)
+    if not sep:
+        return False, frozenset()
+    before = r[:sep.start()]
+    iterable = r[sep.end():].strip()
+    bindings = _brace_bindings(before)
+    return _brace_iterable_constant(iterable, ints, colls, bound_names, max_len), bindings
+
+
 def _brace_language_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
     """Lightweight gates for JS/TS/Go/Rust/Java/C-like files (no parser dependency)."""
     findings: list[Finding] = []
     lines = src.splitlines()
-    loop_re = re.compile(r"\b(for|while)\b")
-    depth = 0
-    for i, line in enumerate(lines, 1):
-        code = re.sub(r"//.*", "", line)
-        # count loop opening before brace
-        if loop_re.search(code) and "{" in code:
-            depth += 1
-            if depth >= cfg["loop_depth_error"]:
-                findings.append(_mk("G1_NESTED_SCAN", "error", path, i,
-                                    f"Loop nested {depth} levels deep (brace heuristic).",
-                                    "Use a hash map/set for inner lookups or restructure the traversal; state worst-case complexity."))
-        # naive closing adjustment
-        if "}" in code and loop_re.search(code) is None:
-            depth = max(0, depth - code.count("}"))
-        elif code.count("}") > code.count("{"):
-            depth = max(0, depth - (code.count("}") - code.count("{")))
-    if re.search(r"catch\s*\([^)]*\)\s*\{\s*\}", src):
-        line = next((i for i, l in enumerate(lines, 1) if re.search(r"catch\s*\([^)]*\)\s*\{\s*\}", l)), 1)
-        findings.append(_mk("G2_ERROR_SWALLOW", "error", path, line,
+    max_len = int(cfg.get("constant_loop_max", 64))
+    is_rust = path.lower().endswith(".rs")
+    loop_words = {"for", "while", "loop"} if is_rust else {"for", "while"}
+    ints, colls = _find_constant_names(src, max_len)
+
+    frames: list[dict[str, Any]] = []
+    pending: dict[str, Any] | None = None
+    in_block = False
+    cleaned: list[str] = []
+    word_re = re.compile(r"[A-Za-z_$][\w$]*")
+
+    def active_bound() -> frozenset[str]:
+        names: set[str] = set()
+        for fr in frames:
+            names |= fr["bindings"]
+        return frozenset(names)
+
+    for i, raw in enumerate(lines, 1):
+        code, in_block = _strip_brace_noise(raw, in_block)
+        cleaned.append(code)
+        n = len(code)
+        pos = 0
+        while pos < n:
+            ch = code[pos]
+            if ch.isalpha() or ch in "_$":
+                m = word_re.match(code, pos)
+                word = m.group(0) if m else ""
+                if word in loop_words and (pos == 0 or code[pos - 1] not in ".$"):
+                    end = _find_header_end(code, pos + len(word))
+                    rest = code[pos + len(word):end]
+                    bounded, bindings = _brace_header_info(word, rest, ints, colls, active_bound(), max_len)
+                    pending = {"line": i, "bounded": bounded, "bindings": bindings}
+                    pos = end
+                    continue
+                pos += max(1, len(word))
+                continue
+            if ch == "{":
+                is_loop = False
+                bounded = False
+                header_line = i
+                bindings: frozenset[str] = frozenset()
+                if pending is not None:
+                    is_loop = True
+                    bounded = bool(pending["bounded"])
+                    header_line = int(pending["line"])
+                    bindings = pending["bindings"]
+                    pending = None
+                frames.append({"is_loop": is_loop, "bounded": bounded, "line": header_line, "bindings": bindings})
+                if is_loop and not bounded:
+                    depth = sum(1 for fr in frames if fr["is_loop"] and not fr["bounded"])
+                    if depth >= cfg["loop_depth_error"]:
+                        chain = [fr["line"] for fr in frames if fr["is_loop"]] + [i]
+                        findings.append(_with_related(_mk(
+                            "G1_NESTED_SCAN", "error", path, header_line,
+                            f"Loop nested {depth} levels deep (brace heuristic).",
+                            "Use a hash map/set for inner lookups, restructure the traversal, or iterate a small constant collection; state worst-case complexity."), chain))
+                pos += 1
+                continue
+            if ch == "}":
+                if frames:
+                    frames.pop()
+                pos += 1
+                continue
+            if ch == ";":
+                if pending is not None and pending["line"] == i:
+                    pending = None
+                pos += 1
+                continue
+            pos += 1
+        if pending is not None and pending["line"] != i:
+            pending = None
+
+    joined = "\n".join(cleaned)
+    for m in re.finditer(r"catch\s*\([^)]*\)\s*\{\s*\}", joined):
+        line_no = joined.count("\n", 0, m.start()) + 1
+        findings.append(_mk("G2_ERROR_SWALLOW", "error", path, line_no,
                             "Empty catch block swallows an error.",
                             "Log the error and rethrow or return an explicit failure."))
-    for i, line in enumerate(lines, 1):
-        if re.search(r"\b(eval|exec)\s*\(", line) and not re.search(r"eval\s*\(\s*['\"]", line):
+    for i, code in enumerate(cleaned, 1):
+        if re.search(r"\b(eval|exec)\s*\(", code) and not re.search(r"eval\s*\(\s*['\"]", code):
             findings.append(_mk("G5_SECRET_OR_UNSAFE", "error", path, i,
                                 "Dynamic eval/exec call.",
                                 "Replace with a parser or validated dispatch table."))
-        if re.search(r"verify\s*:\s*false|rejectUnauthorized\s*:\s*false", line):
+        if re.search(r"verify\s*:\s*false|rejectUnauthorized\s*:\s*false", code):
             findings.append(_mk("G5_SECRET_OR_UNSAFE", "error", path, i,
                                 "TLS verification disabled.",
                                 "Keep certificate verification enabled."))
@@ -618,7 +884,11 @@ def selftest() -> int:
     good = _python_gates(samples["clean.py"], "clean.py", cfg)
     assert any(f.gate == "G1_NESTED_SCAN" for f in bad), "G1 did not fire"
     assert not good, f"clean sample produced findings: {good}"
-    print("code-rigor selftest: PASS (G1 fires on nested loops; clean snippet passes)")
+    brace = _brace_language_gates(
+        "for (const a of xs) { use(a); }\nfor (const x of xs) {\n  for (const y of ys) {\n    use(x, y);\n  }\n}\n",
+        "selftest.mjs", cfg)
+    assert any(f.gate == "G1_NESTED_SCAN" and "2 levels deep" in f.message for f in brace), "brace single-line loop leaked depth"
+    print("code-rigor selftest: PASS (G1 fires on nested loops; clean snippet passes; single-line brace loop stays balanced)")
     return 0
 
 

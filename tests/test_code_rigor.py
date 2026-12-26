@@ -25,7 +25,7 @@ def gates_for(src: str, ext: str = ".py", cfg: dict | None = None) -> list[code_
         return code_rigor._python_gates(src, "sample.py", cfg)
     if ext == ".sql":
         return code_rigor._sql_file_gates(src, "sample.sql", cfg)
-    return code_rigor._brace_language_gates(src, "sample.js", cfg)
+    return code_rigor._brace_language_gates(src, "sample" + ext, cfg)
 
 
 def has(findings: list[code_rigor.Finding], gate: str, severity: str | None = None) -> bool:
@@ -481,6 +481,55 @@ class V020DefaultExtensions(unittest.TestCase):
             self.assertEqual(data["files_checked"], 4)
             self.assertEqual({Path(x["file"]).name for x in data["findings"]},
                              {"tool.mjs", "tool.cjs", "tool.mts", "tool.cts"})
+
+
+class V020BraceSingleLineLoop(unittest.TestCase):
+    """Field bug: `for (...) { ... }` on one line leaked brace depth +1 into later lines."""
+
+    def test_single_line_loop_does_not_leak_depth(self):
+        src = ("for (const a of xs) { use(a); }\n"
+               "for (const x of xs) {\n"
+               "  for (const y of ys) {\n"
+               "    use(x, y);\n"
+               "  }\n"
+               "}\n")
+        g1 = [f for f in gates_for(src, ".mjs") if f.gate == "G1_NESTED_SCAN"]
+        self.assertEqual(len(g1), 1)
+        self.assertIn("2 levels deep", g1[0].message)
+
+    def test_single_line_loop_before_single_loop_is_clean(self):
+        src = "for (const a of xs) { use(a); }\nfor (const b of ys) { use(b); }\n"
+        self.assertFalse(has(gates_for(src, ".mjs"), "G1_NESTED_SCAN"))
+
+    def test_inline_nested_loops_on_one_line_error(self):
+        src = "for (const x of xs) { for (const y of ys) { use(x, y); } }\n"
+        g1 = [f for f in gates_for(src, ".js") if f.gate == "G1_NESTED_SCAN"]
+        self.assertEqual(len(g1), 1)
+        self.assertIn("2 levels deep", g1[0].message)
+
+    def test_deadlock_shape_single_line_loop_then_two_deep(self):
+        src = ("for (let i = 0; i < n; i++) { run(i); }\n"
+               "for (const a of xs) {\n"
+               "  for (const b of ys) {\n"
+               "    work(a, b);\n"
+               "  }\n"
+               "}\n")
+        g1 = [f for f in gates_for(src, ".mjs") if f.gate == "G1_NESTED_SCAN"]
+        self.assertEqual(len(g1), 1)
+        self.assertIn("2 levels deep", g1[0].message)
+
+    def test_braces_inside_strings_and_comments_do_not_shift_depth(self):
+        src = ("const u = \"https://example.com/{a}\";\n"
+               "// for (const z of zs) {\n"
+               "for (const x of xs) { use(x); }\n"
+               "for (const a of xs) {\n"
+               "  for (const b of ys) {\n"
+               "    work(a, b);\n"
+               "  }\n"
+               "}\n")
+        g1 = [f for f in gates_for(src, ".mjs") if f.gate == "G1_NESTED_SCAN"]
+        self.assertEqual(len(g1), 1)
+        self.assertIn("2 levels deep", g1[0].message)
 
 
 
