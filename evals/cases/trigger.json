@@ -1,0 +1,27 @@
+{
+  "skill": "code-rigor",
+  "description": "Deterministic anti-vibe-coding gates for coding agents, grounded in classic computer science: data structures and complexity bounds, relational design and SQL safety, Hoare contracts and invariants, modularity, parsing, distributed consistency, computability, and security. Use before committing or reviewing code, when writing SQL, loops, regex, exception handling, secrets, or refactoring, and when a coding agent may produce quick vibe-coded fixes without complexity bounds, invariants, or parameterized queries. Run the code-rigor (CS fundamentals) gate on source files (src/) to get line-level findings and a one-line fix for the top findings.",
+  "positive": [
+    "Before you commit, check this code for O(n^2) loops and missing invariants",
+    "Review my SQL for injection and missing WHERE clauses",
+    "My regex is slow on nested input — check for catastrophic backtracking",
+    "Add design-by-contract checks to this public function",
+    "Run the code-rigor gate on src/ and fix the top findings (CS fundamentals)",
+    "Is this code vibe-coded? Add complexity bounds and error handling"
+  ],
+  "negative": [
+    "Write a poem about the sea",
+    "Design a logo for my bakery",
+    "Translate this email into French",
+    "Book a flight to Jeju",
+    "Summarize this meeting transcript",
+    "Create a spreadsheet budget template"
+  ],
+  "distractors": {
+    "pdf-processing": "Extract PDF text, fill forms, and merge PDFs. Use when handling PDF documents.",
+    "frontend-design": "Create polished web interfaces, landing pages, and UI components with visual taste.",
+    "security-audit": "Run a multi-phase security audit of a repository and produce machine-readable findings.",
+    "git-workflow": "Commit, branch, rebase, and open pull requests with GitHub CLI.",
+    "doc-coauthoring": "Co-write documents, specs, and proposals with structured editing."
+  }
+}
