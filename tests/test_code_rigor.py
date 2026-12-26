@@ -464,5 +464,25 @@ class CliTests(unittest.TestCase):
         self.assertIn("NEXT:", buf.getvalue())
 
 
+class V020DefaultExtensions(unittest.TestCase):
+    """Field bug: directory mode silently skipped .mjs/.cjs/.mts/.cts files."""
+
+    def test_default_extensions_cover_js_ts_module_family(self):
+        for ext in (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".rs"):
+            self.assertIn(ext, code_rigor.DEFAULT_CONFIG["extensions"])
+
+    def test_directory_scan_checks_mjs_cjs_mts_cts(self):
+        with tempfile.TemporaryDirectory() as td:
+            for name in ("tool.mjs", "tool.cjs", "tool.mts", "tool.cts"):
+                (Path(td) / name).write_text("try { work(); } catch (e) {}\n", encoding="utf-8")
+            p = subprocess.run([sys.executable, str(GATE), "check", td, "--format", "json"],
+                               capture_output=True, text=True, timeout=60)
+            data = json.loads(p.stdout)
+            self.assertEqual(data["files_checked"], 4)
+            self.assertEqual({Path(x["file"]).name for x in data["findings"]},
+                             {"tool.mjs", "tool.cjs", "tool.mts", "tool.cts"})
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

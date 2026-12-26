@@ -44,7 +44,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "brief_limit": 5,
     "text_limit": 25,
     "skip_dirs": [".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", ".mypy_cache", ".pytest_cache"],
-    "extensions": [".py", ".sql", ".js", ".jsx", ".ts", ".tsx", ".go", ".rs", ".java", ".kt", ".rb", ".c", ".h", ".cpp", ".hpp", ".cs", ".sh"],
+    "extensions": [".py", ".sql", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".go", ".rs", ".java", ".kt", ".rb", ".c", ".h", ".cpp", ".hpp", ".cs", ".sh"],
 }
 
 GATES: dict[str, dict[str, str]] = {
