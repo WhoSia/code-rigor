@@ -32,7 +32,7 @@ import sys
 from dataclasses import dataclass, asdict, field
 from typing import Any, Iterable
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 TOOL = "code-rigor"
 
 DEFAULT_CONFIG: dict[str, Any] = {
