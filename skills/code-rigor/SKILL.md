@@ -2,9 +2,9 @@
 name: code-rigor
 description: "Deterministic anti-vibe-coding gates for coding agents, grounded in classic computer science: data structures and complexity bounds, relational design and SQL safety, Hoare contracts and invariants, modularity, parsing, distributed consistency, computability, and security. Use before committing or reviewing code, when writing SQL, loops, regex, exception handling, secrets, or refactoring, and when a coding agent may produce quick vibe-coded fixes without complexity bounds, invariants, or parameterized queries. Run the code-rigor (CS fundamentals) gate on source files (src/) to get line-level findings and a one-line fix for the top findings."
 license: MIT
-compatibility: "Python 3.10+ (stdlib only). No network. Runs on any OS; read-only."
+compatibility: "Python 3.10+ (stdlib only). No network. Runs on any OS; read-only. jev-router (optional): Node 18+."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: code-rigor contributors
   classic_sources: "references/classics.md"
 ---
@@ -40,7 +40,7 @@ A deterministic, zero-token **CS fundamentals gate** for AI coding work. It turn
 
 | Pillar | Classic anchor | Rule (one line) | Gate | Vibe-coded ✗ | CS-crafted ✓ |
 |---|---|---|---|---|---|
-| 1 Data structures & algorithms | Dijkstra 1959; CLRS 4e | State worst-case cost; no nested scan of input-sized data | `G1_NESTED_SCAN` | `for a in xs: for b in xs: if a==b` | `seen=set()` / `dict` / sort+two-pointer, O(n) |
+| 1 Data structures & algorithms | Dijkstra 1959; CLRS 4e | State worst-case cost; no nested scan of input-sized data (small constant grids and element-of-outer-loop walks are excluded) | `G1_NESTED_SCAN` | `for a in xs: for b in xs: if a==b` | `seen=set()` / `dict` / sort+two-pointer, O(n) |
 | 2 Relational design & SQL | Codd 1970; Chamberlin & Boyce 1974; Selinger 1979 | Parameterize values; explicit columns; WHERE on destructive SQL | `G4_SQL_UNSAFE` | `f"SELECT * FROM u WHERE id={uid}"` | `execute("SELECT id FROM u WHERE id = ?", (uid,))` |
 | 3 Contracts & formal methods | Hoare 1969; Floyd 1967; Meyer 1992 | Pre/post/invariant + guard before the body | `G6_CONTRACT_MISSING` | `def total(xs): …` | docstring contract + types + `assert`/`raise` |
 | 4 Modularity & design | Parnas 1972; Brooks 1987; Ousterhout 2018 | Hide information; small functions; bounded nesting | `G7_COMPLEXITY_BUDGET` | 90-line `do_everything`, 5-level `if` | ≤50-line boundary, guard clauses, helper |
@@ -55,7 +55,7 @@ Full citations and adoptable reading: `references/classics.md`.
 
 | Gate | Fires on | Severity | Fix (as printed) |
 |---|---|---|---|
-| `G1_NESTED_SCAN` | nested loops; `in <name>` inside a loop; `s += x` string concat in loop | error / warning | dict/set lookup, sort+two-pointer, `''.join` |
+| `G1_NESTED_SCAN` | nested unbounded loops; `in <name>` inside a loop; `s += x` string concat in loop. Bounded by a small constant or an enclosing loop's element: excluded (v0.2.0) | error / warning | dict/set lookup, sort+two-pointer, `''.join` |
 | `G2_ERROR_SWALLOW` | `except: pass` / `continue`; bare `except:` | error / warning | narrow catch, log, re-raise or explicit failure |
 | `G3_REGEX_NESTED` | quantified group containing a quantifier | error | stack parser or linear pattern; atomic/possessive groups |
 | `G4_SQL_UNSAFE` | interpolated SQL; DELETE/UPDATE without WHERE; `SELECT *`; table without PK | error / warning | parameterized query; explicit WHERE; list columns |
@@ -63,13 +63,21 @@ Full citations and adoptable reading: `references/classics.md`.
 | `G6_CONTRACT_MISSING` | public function with no docstring, no guard, no types | warning | write contract first (docstring + hints + assert/raise) |
 | `G7_COMPLEXITY_BUDGET` | function >50 lines; >4 nesting; >6 params | warning | split on boundaries; guard clauses; param object |
 
-Thresholds are data: override with `--config thresholds.json` (`max_function_lines`, `max_nesting_depth`, `max_params`, `loop_depth_error`, `min_secret_length`, `brief_limit`, `text_limit`).
+Thresholds are data: override with `--config thresholds.json` (`max_function_lines`, `max_nesting_depth`, `max_params`, `loop_depth_error`, `min_secret_length`, `brief_limit`, `text_limit`, `constant_loop_max`). Directory mode scans `.py .sql .js .jsx .mjs .cjs .ts .tsx .mts .cts .go .rs .java .kt .rb .c .h .cpp .hpp .cs .sh`.
 
 ## Suppressing a gate (rare, narrow, with a reason)
 
-- One line: append `# code-rigor: ignore[GATE_ID] reason` to the offending line.
+- One line: append `# code-rigor: ignore[GATE_ID] reason` to the offending line (or to any loop-header line of the flagged loop chain).
 - Whole file: add `# code-rigor: ignore-file GATE_ID reason` in a top comment.
 - Only the exact gate id is suppressed; other gates still fire. Never suppress without a written reason, and never suppress `G2_ERROR_SWALLOW` or `G5_SECRET_OR_UNSAFE`.
+
+## jev-router (v0.2.0) — route candidates without one weighted score
+
+When several candidate options compete, route them in a fixed order instead of averaging them: `node tools/jev-router/dist/src/cli.js route candidates.json [--format json] [--max-active N]`.
+
+1. **P0 gate** `BLOCK -> DROP`, `CHECK -> REVIEW` (locked); 2. **Pareto non-dominated set** (null axes stay incomparable, never coerced to 0); 3. **Minimax regret** (`R = max_j(max_j - x_j)`; `LOW < 0.20`, `MED < 0.40`, `HIGH >= 0.40`); 4. **Pruning-First cap** (`--max-active`, default 3, overflow `EXECUTE -> HOLD`); 5. **M37 three-role court** (missing designer / skeptical / auditor evidence demotes `EXECUTE -> REVIEW`).
+
+A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `composite_score`, ...) is rejected. Records follow `schemas/decision_ledger.schema.json`. Details: `tools/jev-router/README.md`.
 
 ## Hard stops
 
@@ -82,8 +90,10 @@ Thresholds are data: override with `--config thresholds.json` (`max_function_lin
 ## Files
 
 - `gates/code_rigor.py` — the checker (stdlib only, read-only).
-- `tests/test_code_rigor.py` — 60 unit tests. `python3 -m unittest discover -s tests`.
+- `tests/test_code_rigor.py` — 97 unit tests. `python3 -m unittest discover -s tests`.
 - `evals/` — before/after fixtures, `run_eval.py` (7 errors → 0), `trigger_check.py` (12/12).
+- `tools/jev-router/` — TypeScript strict candidate router (zero runtime deps) + compiled `dist/` + 31 tests.
+- `schemas/decision_ledger.schema.json` — JSON Schema for jev-router ledger records.
 - `references/classics.md` — 8-pillar reading list with verified DOIs/ISBNs.
 - `references/ko.md` — Korean summary (optional companion).
 - `THIRD_PARTY_NOTICES.md` — attribution for adopted ideas (MIT/CC0) and idea-only sources.

@@ -24,7 +24,7 @@
 
 | 게이트 | 잡는 것 | 고치는 법 |
 |---|---|---|
-| `G1_NESTED_SCAN` | 중첩 루프, 루프 안 `in name`, 루프 안 문자열 `+=` | set/dict 조회, 정렬+투포인터, `''.join` |
+| `G1_NESTED_SCAN` | 중첩 루프, 루프 안 `in name`, 루프 안 문자열 `+=` — 작은 상수 그리드·바깥 루프 원소 순회는 제외(v0.2.0) | set/dict 조회, 정렬+투포인터, `''.join` |
 | `G2_ERROR_SWALLOW` | `except: pass/continue`, 맨 `except:` | 좁게 잡고 로그·재던지기 또는 명시적 실패 반환 |
 | `G3_REGEX_NESTED` | 수량자 포함 그룹에 수량자(`(a+)+`) | 스택 파서, 선형 패턴, 원자/소유 수량자 |
 | `G4_SQL_UNSAFE` | 문자열 보간 SQL, WHERE 없는 DELETE/UPDATE, `SELECT *`, PK 없는 테이블 | 파라미터 바인딩, 명시적 WHERE, 컬럼 나열 |
@@ -32,7 +32,12 @@
 | `G6_CONTRACT_MISSING` | docstring·가드·타입 없는 공개 함수 | 계약 먼저 작성 |
 | `G7_COMPLEXITY_BUDGET` | 50줄 초과 함수, 중첩 4단 초과, 매개변수 6개 초과 | 경계로 분해, 가드 절, 파라미터 객체 |
 
-임계값은 `--config thresholds.json`으로 조정한다.
+임계값은 `--config thresholds.json`으로 조정한다(추가: `constant_loop_max`, 기본 64). 디렉토리 모드는 `.py .sql .js .jsx .mjs .cjs .ts .tsx .mts .cts .go .rs .java .kt .rb .c .h .cpp .hpp .cs .sh`를 검사한다.
+
+## v0.2.0 요약
+
+- 실전 버그 수리: `.mjs/.cjs/.mts/.cts` 기본 검사, 한 줄 루프 `for (...) { ... }` 중괄호 깊이 누수 수정, 상수 그리드·`O(V+E)` 인접 순회 오탐 제거(진짜 `O(n²)`는 그대로 오류), 바깥 루프 헤더의 인라인 `ignore[GATE]` 주석이 내부 루프 라인 finding까지 적용.
+- `jev-router` 추가: `node tools/jev-router/dist/src/cli.js route candidates.json [--format json] [--max-active N]`. 고정 순서 `P0 게이트 → Pareto 비지배 → Minimax regret → Pruning-First 상한 → M37 3역할 법정`. `null` 축은 0으로 바꾸지 않고 보존하며, 단일 가중 합산 점수 필드가 있으면 거부한다. 레코드 스키마는 `schemas/decision_ledger.schema.json`.
 
 ## 절대 금지
 
