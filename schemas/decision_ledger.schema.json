@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/WhoSia/code-rigor/main/schemas/decision_ledger.schema.json",
+  "title": "Decision Ledger record (LIRA/JEV 4-axis · M8 · M37) v2026-12-26.1",
+  "description": "One decision-ledger record, as produced by tools/jev-router (or filled in by hand with the same field names). Rules: no single weighted-sum score; unverified values stay null; verdict is one of EXECUTE, REVIEW, HOLD, DROP. Axis scores are 0-1 ordinal judgements, not probabilities.",
+  "type": "object",
+  "required": ["candidate", "p0_constraint", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "candidate": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Candidate name (unique within one routing run). Input alias: id."
+    },
+    "lab_area": {
+      "type": ["string", "null"],
+      "description": "Optional area or workstream label (for example Methods, Data, Cross-Lab)."
+    },
+    "p0_constraint": {
+      "description": "P0 constraint (risk of violating correctness, security, data or permission). Handled before any score. PASS: proceed to the axes; CHECK: one verification step left, verdict locked to REVIEW; BLOCK: violated, verdict DROP.",
+      "enum": ["PASS", "BLOCK", "CHECK"]
+    },
+    "axes": {
+      "description": "LIRA/JEV 4 axes. Each value is a 0-1 ordinal judgement (not a probability) or null when not verified. Null is never coerced to 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["S", "U", "F", "I"],
+      "properties": {
+        "S": { "$ref": "#/$defs/score01", "description": "Scientific / research importance" },
+        "U": { "$ref": "#/$defs/score01", "description": "Explanatory or product utility" },
+        "F": { "$ref": "#/$defs/score01", "description": "Feasibility now" },
+        "I": { "$ref": "#/$defs/score01", "description": "Value of additional information" }
+      }
+    },
+    "claim_axes": {
+      "description": "Claim axes E/C/G/X/Q: 0-1 ordinal judgements, not probabilities, null allowed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["E", "C", "G", "X", "Q"],
+      "properties": {
+        "E": { "$ref": "#/$defs/score01" },
+        "C": { "$ref": "#/$defs/score01" },
+        "G": { "$ref": "#/$defs/score01" },
+        "X": { "$ref": "#/$defs/score01" },
+        "Q": { "$ref": "#/$defs/score01" }
+      }
+    },
+    "uncertainty_evidence": {
+      "type": ["string", "null"],
+      "description": "Uncertainty and evidence: intervals [lo, hi], what could not be checked, where the numbers come from."
+    },
+    "pareto_non_dominated": {
+      "type": ["boolean", "null"],
+      "description": "Pareto non-dominated flag. true: kept in the non-dominated set (a null axis makes a candidate incomparable, so it is kept); false: dominated; null: not computed (removed at the P0 gate)."
+    },
+    "max_regret": {
+      "description": "Minimax regret level over the non-dominated set: r_j = max_j - x_j, R = max_j r_j; LOW R < 0.20, MED 0.20 <= R < 0.40, HIGH R >= 0.40. null when not computed (null axis or not a survivor).",
+      "anyOf": [
+        { "enum": ["LOW", "MED", "HIGH"] },
+        { "type": "null" }
+      ]
+    },
+    "designer_opinion": {
+      "type": ["string", "null"],
+      "description": "M37 designer input: what will be built, how it works, expected effect. Input alias: builder_note."
+    },
+    "skeptical_attack": {
+      "type": ["string", "null"],
+      "description": "M37 skeptical reviewer input: selection bias, identification, power, overclaiming, and at least one counterexample. Input alias: skeptic_attack."
+    },
+    "reproducibility_evidence": {
+      "type": ["string", "null"],
+      "description": "M37 reproducibility auditor input: SHA, CI, test counts cross-checked; null for anything not verified. Input alias: auditor_evidence."
+    },
+    "verdict": {
+      "description": "Routing verdict.",
+      "enum": ["EXECUTE", "REVIEW", "HOLD", "DROP"]
+    },
+    "decided_on": {
+      "description": "Confirmation date (YYYY-MM-DD).",
+      "anyOf": [
+        { "type": "string", "format": "date" },
+        { "type": "null" }
+      ]
+    },
+    "policy_version": {
+      "type": ["string", "null"],
+      "description": "Contract version, for example 2026-12-26.1."
+    },
+    "notes": {
+      "type": ["string", "null"],
+      "description": "Free notes. jev-router appends its routing reasons here."
+    }
+  },
+  "allOf": [
+    {
+      "not": {
+        "anyOf": [
+          { "required": ["score"] },
+          { "required": ["weighted_score"] },
+          { "required": ["total_score"] },
+          { "required": ["composite_score"] }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "score01": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "x-routing-order": [
+    "P0_CONSTRAINT_GATE",
+    "PARETO_NON_DOMINATED",
+    "MINIMAX_REGRET",
+    "PRUNING_FIRST_CAP",
+    "M37_THREE_ROLE_COURT"
+  ],
+  "x-scores-are-probabilities": false,
+  "x-forbidden-fields": ["score", "weighted_score", "total_score", "composite_score"],
+  "x-verdict-enum": ["EXECUTE", "REVIEW", "HOLD", "DROP"],
+  "x-producer": "tools/jev-router (module: routeCandidates) or hand-filled with the same field names",
+  "examples": [
+    {
+      "candidate": "Candidate A (fictional: write the draft from existing measurements)",
+      "lab_area": "Cross-Lab",
+      "p0_constraint": "PASS",
+      "axes": { "S": 0.92, "U": 0.85, "F": 0.88, "I": 0.75 },
+      "claim_axes": { "E": 0.8, "C": 0.7, "G": 0.6, "X": 0.5, "Q": 0.7 },
+      "uncertainty_evidence": "Fictional example. I interval [0.70, 0.80].",
+      "pareto_non_dominated": true,
+      "max_regret": "LOW",
+      "designer_opinion": "Measurements, commits and tests are in place; only the draft is left.",
+      "skeptical_attack": "Citations are not verified yet; state the two small-sample omissions as a limitation.",
+      "reproducibility_evidence": "Fictional: 5 commits, 5/5 tests, 2 green CI runs. Citation check: null.",
+      "verdict": "EXECUTE",
+      "decided_on": "2026-12-26",
+      "policy_version": "2026-12-26.1",
+      "notes": "Fictional example: P0 PASS, non-dominated, R=0.15 (LOW), all three roles filled."
+    },
+    {
+      "candidate": "Candidate B (fictional: add one new experiment)",
+      "lab_area": "Cross-Lab",
+      "p0_constraint": "PASS",
+      "axes": { "S": 0.95, "U": 0.6, "F": 0.4, "I": 0.9 },
+      "claim_axes": { "E": null, "C": null, "G": null, "X": null, "Q": null },
+      "uncertainty_evidence": "Fictional example. I interval [0.80, 0.95].",
+      "pareto_non_dominated": true,
+      "max_regret": "HIGH",
+      "designer_opinion": "The new experiment has the highest S and I.",
+      "skeptical_attack": "High execution cost (low F) and hard to undo.",
+      "reproducibility_evidence": "Not run yet: null.",
+      "verdict": "HOLD",
+      "decided_on": "2026-12-26",
+      "policy_version": "2026-12-26.1",
+      "notes": "Fictional example: non-dominated but R=0.48 (HIGH)."
+    },
+    {
+      "candidate": "Candidate C (fictional: dominated tooling note)",
+      "lab_area": "Cross-Lab",
+      "p0_constraint": "PASS",
+      "axes": { "S": null, "U": null, "F": null, "I": null },
+      "claim_axes": { "E": null, "C": null, "G": null, "X": null, "Q": null },
+      "uncertainty_evidence": "Axes left null until scored; never fill a missing value with 0.",
+      "pareto_non_dominated": null,
+      "max_regret": null,
+      "designer_opinion": null,
+      "skeptical_attack": null,
+      "reproducibility_evidence": null,
+      "verdict": "REVIEW",
+      "decided_on": "2026-12-26",
+      "policy_version": "2026-12-26.1",
+      "notes": "Fictional example: null axes keep the candidate incomparable and its regret null."
+    }
+  ]
+}

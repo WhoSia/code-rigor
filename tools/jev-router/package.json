@@ -1,0 +1,36 @@
+{
+  "name": "jev-router",
+  "version": "0.2.0",
+  "description": "Deterministic multi-axis candidate router: P0 non-compensable gate, Pareto non-dominated set, minimax regret, Pruning-First cap, M37 three-role court. Zero runtime dependencies.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "bin": {
+    "jev-router": "dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/router.test.js dist/test/cli.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
