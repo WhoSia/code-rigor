@@ -716,6 +716,60 @@ class V020InlineIgnoreScope(unittest.TestCase):
                 self.assertNotIn("related_lines", finding)
 
 
+class V020RustBraceSupport(unittest.TestCase):
+    """Field check: Rust (.rs) stays a first-class brace-language extension."""
+
+    def test_rust_ext_in_defaults(self):
+        self.assertIn(".rs", code_rigor.DEFAULT_CONFIG["extensions"])
+
+    def test_rust_nested_loops_error(self):
+        src = ("fn f(xs: &[i64]) {\n"
+               "    for x in xs {\n"
+               "        for y in xs {\n"
+               "            work(x, y);\n"
+               "        }\n"
+               "    }\n"
+               "}\n")
+        self.assertTrue(has(gates_for(src, ".rs"), "G1_NESTED_SCAN", "error"))
+
+    def test_rust_constant_range_grid_clean(self):
+        src = ("fn f() {\n"
+               "    for i in 0..3 {\n"
+               "        for j in 0..=2 {\n"
+               "            work(i, j);\n"
+               "        }\n"
+               "    }\n"
+               "}\n")
+        self.assertFalse(has(gates_for(src, ".rs"), "G1_NESTED_SCAN", "error"))
+
+    def test_rust_const_array_grid_clean(self):
+        src = ("const GRID: [f64; 2] = [0.25, 0.5];\n"
+               "fn f() {\n"
+               "    for d in GRID {\n"
+               "        for r in [1, 2, 3].iter() {\n"
+               "            work(d, r);\n"
+               "        }\n"
+               "    }\n"
+               "}\n")
+        self.assertFalse(has(gates_for(src, ".rs"), "G1_NESTED_SCAN", "error"))
+
+    def test_rust_ignore_comment_on_outer_loop(self):
+        src = ("fn f(xs: &[i64]) {\n"
+               "    for x in xs { // code-rigor: ignore[G1_NESTED_SCAN] small fixed table\n"
+               "        for y in xs {\n"
+               "            work(x, y);\n"
+               "        }\n"
+               "    }\n"
+               "}\n")
+        raw = code_rigor._brace_language_gates(src, "sample.rs", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertFalse(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN"))
+
+    def test_rust_single_line_loop_balanced(self):
+        src = "fn f(xs: &[i64]) { for x in xs { work(x); } }\nfn g(xs: &[i64], ys: &[i64]) {\n    for x in xs {\n        for y in ys {\n            work(x, y);\n        }\n    }\n}\n"
+        g1 = [f for f in gates_for(src, ".rs") if f.gate == "G1_NESTED_SCAN"]
+        self.assertEqual(len(g1), 1)
+        self.assertIn("2 levels deep", g1[0].message)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
