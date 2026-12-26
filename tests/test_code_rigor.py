@@ -532,6 +532,122 @@ class V020BraceSingleLineLoop(unittest.TestCase):
         self.assertIn("2 levels deep", g1[0].message)
 
 
+class V020ConstantBoundedLoops(unittest.TestCase):
+    """Field bug: fixed grids and O(V+E) adjacency walks were reported as O(n^2)."""
+
+    def test_python_literal_grid_clean(self):
+        src = ("def scan(xs):\n"
+               "    out = []\n"
+               "    for c in (0, 1, 2):\n"
+               "        for m in xs:\n"
+               "            out.append(c * m)\n"
+               "    return out\n")
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_named_constant_grid_clean(self):
+        src = ("DOSE_GRID = (0.25, 0.5, 1.0)\n"
+               "RHO_GRID = ['1/4', '1/2']\n"
+               "def table():\n"
+               "    rows = []\n"
+               "    for d in DOSE_GRID:\n"
+               "        for r in RHO_GRID:\n"
+               "            rows.append((d, r))\n"
+               "    return rows\n")
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_local_constant_grid_clean(self):
+        src = ("def table():\n"
+               "    windows = (1, 2, 3)\n"
+               "    for w in windows:\n"
+               "        for tau in (0.1, 1.0, 10.0):\n"
+               "            print(w, tau)\n")
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_range_literal_inner_clean(self):
+        src = "def f(xs):\n    for i in range(3):\n        for x in xs:\n            print(i, x)\n"
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_quadratic_still_error(self):
+        src = "def f(xs):\n    for x in xs:\n        for y in xs:\n            print(x, y)\n"
+        self.assertTrue(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_range_of_input_still_error(self):
+        src = "def f(n):\n    for i in range(n):\n        for j in range(i):\n            print(i, j)\n"
+        self.assertTrue(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_adjacency_walk_clean(self):
+        src = ("def reach(adj):\n"
+               "    seen = set()\n"
+               "    for eid, parents in adj.items():\n"
+               "        for parent in parents:\n"
+               "            seen.add(parent)\n"
+               "    return seen\n")
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN"))
+
+    def test_python_same_iterable_nested_still_error(self):
+        src = "def f(xs):\n    for a in xs:\n        for b in xs:\n            print(a, b)\n"
+        self.assertTrue(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_shadowed_constant_is_not_assumed_constant(self):
+        src = "GRID = [1, 2]\ndef f(GRID):\n    for a in GRID:\n        for b in GRID:\n            print(a, b)\n"
+        self.assertTrue(has(gates_for(src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_generator_expressions_are_not_loops(self):
+        src = ("def pairs(xs):\n"
+               "    return [(a, b) for a in xs for b in xs]\n")
+        self.assertFalse(has(gates_for(src), "G1_NESTED_SCAN"))
+
+    def test_js_named_constant_grid_clean(self):
+        src = ("const DOSE_GRID = [0.25, 0.5, 1.0];\n"
+               "const RHO_GRID = [\"1/4\", \"1/2\"];\n"
+               "for (const d of DOSE_GRID) {\n"
+               "  for (const r of RHO_GRID) {\n"
+               "    emit(d, r);\n"
+               "  }\n"
+               "}\n")
+        self.assertFalse(has(gates_for(src, ".mjs"), "G1_NESTED_SCAN", "error"))
+
+    def test_js_inline_literal_grid_clean(self):
+        src = "for (const d of [0.25, 0.5]) { for (const r of [1, 2, 3]) { emit(d, r); } }\n"
+        self.assertFalse(has(gates_for(src, ".mjs"), "G1_NESTED_SCAN", "error"))
+
+    def test_js_classic_small_counter_clean(self):
+        src = ("for (let i = 0; i < 3; i++) {\n"
+               "  for (let j = 0; j < 4; j++) {\n"
+               "    work(i, j);\n"
+               "  }\n"
+               "}\n")
+        self.assertFalse(has(gates_for(src, ".js"), "G1_NESTED_SCAN", "error"))
+
+    def test_js_classic_input_counter_still_error(self):
+        src = ("for (let i = 0; i < n; i++) {\n"
+               "  for (let j = 0; j < n; j++) {\n"
+               "    work(i, j);\n"
+               "  }\n"
+               "}\n")
+        self.assertTrue(has(gates_for(src, ".js"), "G1_NESTED_SCAN", "error"))
+
+    def test_js_row_then_cell_walk_clean(self):
+        src = ("for (const row of rows) {\n"
+               "  for (const cell of row) {\n"
+               "    work(cell);\n"
+               "  }\n"
+               "}\n")
+        self.assertFalse(has(gates_for(src, ".js"), "G1_NESTED_SCAN"))
+
+    def test_js_same_array_nested_still_error(self):
+        src = ("for (const a of xs) {\n"
+               "  for (const b of xs) {\n"
+               "    work(a, b);\n"
+               "  }\n"
+               "}\n")
+        self.assertTrue(has(gates_for(src, ".js"), "G1_NESTED_SCAN", "error"))
+
+    def test_js_object_values_constant_clean(self):
+        src = "const GRID = { a: 1, b: 2 };\nfor (const k of Object.keys(GRID)) {\n  for (const j of Object.keys(GRID)) {\n    work(k, j);\n  }\n}\n"
+        self.assertFalse(has(gates_for(src, ".js"), "G1_NESTED_SCAN", "error"))
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

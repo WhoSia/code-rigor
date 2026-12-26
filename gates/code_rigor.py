@@ -168,68 +168,91 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
 
     # --- helpers to know whether we are inside a loop
     LOOP_TYPES = (ast.For, ast.AsyncFor, ast.While)
+    const_max = int(cfg.get("constant_loop_max", 64))
+    module_ints, module_colls = _scope_constants(tree, const_max)
 
-    # G1: loop nesting depth and membership scans inside loops
+    # G1: unbounded loop nesting depth and membership scans inside loops.
+    # A small constant iterable (literal collection, range(literal), a scope constant) or an
+    # element of an enclosing loop (`for row in rows: for cell in row:`) adds at most a
+    # constant factor or a linear pass, so it does not deepen the O(n^k) count.
     for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))] + [tree]:
         # Walk only within this scope, not into nested function defs
         lookup_names = _lookup_container_names(fn)
-        # Use an explicit stack to track entering/leaving loops
-        work: list[tuple[ast.AST, int]] = []
+        fn_ints, fn_colls = _scope_constants(fn, const_max)
+        shadowed = _local_binding_names(fn)
+        scope_ints = {k: v for k, v in module_ints.items() if k not in shadowed}
+        scope_colls = {k: v for k, v in module_colls.items() if k not in shadowed}
+        scope_ints.update(fn_ints)
+        scope_colls.update(fn_colls)
+        # Explicit stack: (node, unbounded loop depth, loop-header lines, element-bound names)
+        work: list[tuple[ast.AST, int, tuple[int, ...], frozenset[str]]] = []
         for child in getattr(fn, "body", []):
-            work.append((child, 0))
+            work.append((child, 0, (), frozenset()))
         while work:
-            node, depth = work.pop()
+            node, depth, chain, bound_names = work.pop()
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and node is not fn:
                 continue
             is_loop = isinstance(node, LOOP_TYPES)
-            new_depth = depth + 1 if is_loop else depth
-            if is_loop and new_depth >= cfg["loop_depth_error"]:
-                findings.append(_mk(
-                    "G1_NESTED_SCAN", "error", path, node_line(node),
-                    f"Loop nested {new_depth} levels deep over input-sized data: worst case O(n^{new_depth}).",
-                    "Replace the inner linear scan with a dict/set lookup, sort + two-pointer, prefix sums or a heap; state the worst-case complexity in a comment."))
             if is_loop:
+                bounded = _is_bounded_iterable(node, scope_ints, scope_colls, bound_names, const_max)
+                new_depth = depth if bounded else depth + 1
+                new_chain = chain + (node_line(node),)
+                if isinstance(node, (ast.For, ast.AsyncFor)):
+                    new_bound = bound_names | _target_names(node.target)
+                else:
+                    new_bound = bound_names
+                if new_depth >= cfg["loop_depth_error"]:
+                    findings.append(_with_related(_mk(
+                        "G1_NESTED_SCAN", "error", path, node_line(node),
+                        f"Loop nested {new_depth} levels deep over input-sized data: worst case O(n^{new_depth}).",
+                        "Replace the inner linear scan with a dict/set lookup, sort + two-pointer, prefix sums or a heap; state the worst-case complexity in a comment."), new_chain))
                 for sub in ast.walk(node):
                     if sub is node:
                         continue
                     if isinstance(sub, ast.Compare) and any(isinstance(op, (ast.In, ast.NotIn)) for op in sub.ops):
                         right = sub.comparators[0] if sub.comparators else None
-                        root_name = None
                         if isinstance(right, ast.Name):
-                            root_name = right.id
+                            root_name: str | None = right.id
                         elif isinstance(right, (ast.Attribute, ast.Subscript)):
                             base = right
                             while isinstance(base, (ast.Attribute, ast.Subscript)):
                                 base = base.value
                             root_name = base.id if isinstance(base, ast.Name) else None
+                        else:
+                            root_name = None
                         if isinstance(right, (ast.Name, ast.Attribute, ast.Subscript)) and root_name not in lookup_names and not (
                                 isinstance(right, ast.Call) and getattr(right.func, "id", "") == "range"):
-                            findings.append(_mk(
+                            findings.append(_with_related(_mk(
                                 "G1_NESTED_SCAN", "warning", path, node_line(sub),
                                 "Membership test (`in`) inside a loop is O(n) per iteration over a name/attribute.",
-                                "Precompute a set/dict outside the loop (O(1) lookup)."))
+                                "Precompute a set/dict outside the loop (O(1) lookup)."), new_chain))
                     if isinstance(sub, ast.AugAssign) and isinstance(sub.op, ast.Add) and isinstance(sub.target, ast.Name):
                         if _name_is_string_in_scope(fn, sub.target.id):
-                            findings.append(_mk(
+                            findings.append(_with_related(_mk(
                                 "G1_NESTED_SCAN", "warning", path, node_line(sub),
                                 "String concatenation (`+=`) inside a loop builds O(n^2) intermediate strings.",
-                                "Append to a list and ''.join(...) once after the loop."))
+                                "Append to a list and ''.join(...) once after the loop."), new_chain))
+            else:
+                new_depth, new_chain, new_bound = depth, chain, bound_names
             for field_name in ("body", "orelse", "finalbody"):
                 kids = getattr(node, field_name, None) or []
                 for k in kids:
                     if isinstance(k, ast.AST):
-                        work.append((k, new_depth))
+                        work.append((k, new_depth, new_chain, new_bound))
             for h in getattr(node, "handlers", []) or []:
                 for k in h.body:
-                    work.append((k, new_depth))
-    # de-duplicate G1 findings by (line, message)
-    seen: set[tuple[int, str]] = set()
+                    work.append((k, new_depth, new_chain, new_bound))
+    # de-duplicate G1 findings by (line, message), merging loop-chain lines for suppression
+    seen_idx: dict[tuple[int, str], int] = {}
     deduped: list[Finding] = []
     for f in findings:
         key = (f.line, f.message)
-        if key in seen:
+        if key in seen_idx:
+            prev = deduped[seen_idx[key]]
+            merged = set(getattr(prev, "related_lines", ())) | set(getattr(f, "related_lines", ()))
+            prev.related_lines = tuple(sorted(merged))  # type: ignore[attr-defined]
             continue
-        seen.add(key)
+        seen_idx[key] = len(deduped)
         deduped.append(f)
     findings = deduped
 
@@ -399,6 +422,149 @@ def _lookup_container_names(fn: ast.AST) -> set[str]:
             names.add(n.target.id)
     return names
 
+
+def _iter_scope_nodes(scope: ast.AST) -> Iterable[ast.AST]:
+    """Yield nodes of one lexical scope without descending into nested functions/classes."""
+    stack: list[ast.AST] = [scope]
+    while stack:
+        node = stack.pop()
+        yield node
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                continue
+            stack.append(child)
+
+
+def _const_int(node: ast.AST, ints: dict[str, int]) -> int | None:
+    """Evaluate a literal int, a negated literal, or a name bound to one in this scope."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool):
+        return int(node.value)
+    if isinstance(node, ast.Name) and node.id in ints:
+        return ints[node.id]
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
+        if isinstance(node.operand.value, int) and not isinstance(node.operand.value, bool):
+            return -int(node.operand.value)
+    return None
+
+
+def _is_literal_element(node: ast.AST) -> bool:
+    """True for a scalar literal (or nested tuple/list of them) with no runtime value."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float, str, bool, type(None))):
+        return True
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)) and isinstance(node.operand, ast.Constant):
+        return isinstance(node.operand.value, (int, float))
+    if isinstance(node, (ast.Tuple, ast.List)):
+        return all(_is_literal_element(e) for e in node.elts)
+    return False
+
+
+def _const_collection_len(node: ast.AST, max_len: int) -> int | None:
+    """Length of a small literal collection of constants, or None when not constant-bounded."""
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+        if len(node.elts) <= max_len and all(_is_literal_element(e) for e in node.elts):
+            return len(node.elts)
+        return None
+    if isinstance(node, ast.Dict):
+        if len(node.keys) <= max_len and all(k is not None and _is_literal_element(k) for k in node.keys):
+            return len(node.keys)
+        return None
+    if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)) and len(node.value) <= max_len:
+        return len(node.value)
+    return None
+
+
+def _scope_constants(scope: ast.AST, max_len: int) -> tuple[dict[str, int], dict[str, int]]:
+    """Collect names bound to literal ints or small literal collections inside one scope."""
+    ints: dict[str, int] = {}
+    colls: dict[str, int] = {}
+    for node in _iter_scope_nodes(scope):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        ival = _const_int(value, ints)
+        clen = _const_collection_len(value, max_len)
+        for t in targets:
+            if not isinstance(t, ast.Name):
+                continue
+            if ival is not None:
+                ints[t.id] = ival
+            elif clen is not None:
+                colls[t.id] = clen
+    return ints, colls
+
+
+def _is_constant_iterable(node: ast.AST, ints: dict[str, int], colls: dict[str, int], max_len: int) -> bool:
+    """True when a for-iterable is bounded by a small literal constant (O(1) in input size)."""
+    if _const_collection_len(node, max_len) is not None:
+        return True
+    if isinstance(node, ast.Name):
+        return node.id in colls
+    if isinstance(node, ast.Call):
+        fname = node.func.id if isinstance(node.func, ast.Name) else (
+            node.func.attr if isinstance(node.func, ast.Attribute) else "")
+        if fname == "range" and isinstance(node.func, ast.Name):
+            args = node.args
+            if 1 <= len(args) <= 3 and all(_const_int(a, ints) is not None for a in args) and not node.keywords:
+                lo = 0 if len(args) == 1 else _const_int(args[0], ints)
+                hi = _const_int(args[0], ints) if len(args) == 1 else _const_int(args[1], ints)
+                step = 1 if len(args) < 3 else _const_int(args[2], ints)
+                if lo is not None and hi is not None and step is not None and step > 0:
+                    span = max(0, (hi - lo + step - 1) // step)
+                    return span <= max_len
+            return False
+        if fname in ("enumerate", "reversed", "sorted", "tuple", "list", "set", "frozenset") and len(node.args) == 1 and not node.keywords:
+            return _is_constant_iterable(node.args[0], ints, colls, max_len)
+        if fname in ("zip", "product", "chain") and node.args and not node.keywords:
+            return all(_is_constant_iterable(a, ints, colls, max_len) for a in node.args)
+    return False
+
+
+def _local_binding_names(scope: ast.AST) -> set[str]:
+    """Names a function scope binds itself (parameters, assignments, loop targets)."""
+    if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return set()
+    names = {a.arg for a in scope.args.args + scope.args.posonlyargs + scope.args.kwonlyargs}
+    if scope.args.vararg:
+        names.add(scope.args.vararg.arg)
+    if scope.args.kwarg:
+        names.add(scope.args.kwarg.arg)
+    for node in _iter_scope_nodes(scope):
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                names |= _target_names(t)
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            names |= _target_names(node.target)
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            names |= _target_names(node.target)
+        elif isinstance(node, ast.withitem) and node.optional_vars is not None:
+            names |= _target_names(node.optional_vars)
+    return names
+
+
+def _target_names(target: ast.AST) -> frozenset[str]:
+    """Names bound directly to elements by a for-loop target (no subscripts/attributes)."""
+    if isinstance(target, ast.Name):
+        return frozenset({target.id})
+    if isinstance(target, (ast.Tuple, ast.List)):
+        out: set[str] = set()
+        for elt in target.elts:
+            out |= _target_names(elt)
+        return frozenset(out)
+    if isinstance(target, ast.Starred):
+        return _target_names(target.value)
+    return frozenset()
+
+
+def _is_bounded_iterable(node: ast.AST, ints: dict[str, int], colls: dict[str, int], bound_names: frozenset[str], max_len: int) -> bool:
+    """A loop is bounded when its iterable is a small constant or an element of an enclosing loop."""
+    if not isinstance(node, (ast.For, ast.AsyncFor)):
+        return False
+    if _is_constant_iterable(node.iter, ints, colls, max_len):
+        return True
+    return isinstance(node.iter, ast.Name) and node.iter.id in bound_names
 
 
 IGNORE_LINE_RE = re.compile(r"code-rigor:\s*ignore\[([A-Z0-9_,\s]+)\]")
