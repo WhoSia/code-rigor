@@ -648,6 +648,74 @@ class V020ConstantBoundedLoops(unittest.TestCase):
         self.assertFalse(has(gates_for(src, ".js"), "G1_NESTED_SCAN", "error"))
 
 
+class V020InlineIgnoreScope(unittest.TestCase):
+    """Field bug: an inline ignore on the outer loop line did not silence the inner-line finding."""
+
+    def test_python_ignore_on_outer_loop_header_covers_inner_line(self):
+        src = ("def f(xs):\n"
+               "    for a in xs:  # code-rigor: ignore[G1_NESTED_SCAN] input sized but bounded by design\n"
+               "        for b in xs:\n"
+               "            print(a, b)\n")
+        raw = code_rigor._python_gates(src, "x.py", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertFalse(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN"))
+
+    def test_python_ignore_on_inner_loop_header_still_works(self):
+        src = ("def f(xs):\n"
+               "    for a in xs:\n"
+               "        for b in xs:  # code-rigor: ignore[G1_NESTED_SCAN] reason\n"
+               "            print(a, b)\n")
+        raw = code_rigor._python_gates(src, "x.py", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertFalse(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN"))
+
+    def test_python_ignore_for_other_gate_does_not_apply(self):
+        src = ("def f(xs):\n"
+               "    for a in xs:  # code-rigor: ignore[G5_SECRET_OR_UNSAFE] wrong gate\n"
+               "        for b in xs:\n"
+               "            print(a, b)\n")
+        raw = code_rigor._python_gates(src, "x.py", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertTrue(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN", "error"))
+
+    def test_python_ignore_does_not_leak_to_unrelated_loop(self):
+        src = ("def f(xs, ys):\n"
+               "    for a in xs:  # code-rigor: ignore[G1_NESTED_SCAN] this loop only\n"
+               "        print(a)\n"
+               "    for c in ys:\n"
+               "        for d in ys:\n"
+               "            print(c, d)\n")
+        raw = code_rigor._python_gates(src, "x.py", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertTrue(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN", "error"))
+
+    def test_js_ignore_on_outer_loop_header_covers_inner_line(self):
+        src = ("for (const d of DOSE) {  // code-rigor: ignore[G1_NESTED_SCAN] bounded lens table\n"
+               "  for (const r of RHO) {\n"
+               "    emit(d, r);\n"
+               "  }\n"
+               "}\n")
+        raw = code_rigor._brace_language_gates(src, "sample.mjs", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertFalse(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN"))
+
+    def test_js_ignore_on_previous_line_is_not_inline_scope(self):
+        src = ("// code-rigor: ignore[G1_NESTED_SCAN] not on a loop header\n"
+               "for (const d of DOSE) {\n"
+               "  for (const r of RHO) {\n"
+               "    emit(d, r);\n"
+               "  }\n"
+               "}\n")
+        raw = code_rigor._brace_language_gates(src, "sample.mjs", dict(code_rigor.DEFAULT_CONFIG))
+        self.assertTrue(has(code_rigor.apply_suppressions(raw, src), "G1_NESTED_SCAN", "error"))
+
+    def test_related_lines_not_serialized_to_json(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "nested.py"
+            f.write_text("def f(xs):\n    for a in xs:\n        for b in xs:\n            print(a, b)\n", encoding="utf-8")
+            p = subprocess.run([sys.executable, str(GATE), "check", str(f), "--format", "json"],
+                               capture_output=True, text=True, timeout=60)
+            data = json.loads(p.stdout)
+            for finding in data["findings"]:
+                self.assertNotIn("related_lines", finding)
+                self.assertNotIn("related_lines", finding)
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

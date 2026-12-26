@@ -572,7 +572,12 @@ IGNORE_FILE_RE = re.compile(r"code-rigor:\s*ignore-file\s+([A-Z0-9_,\s]+)")
 
 
 def apply_suppressions(findings: list[Finding], src: str) -> list[Finding]:
-    """Drop findings acknowledged inline: `# code-rigor: ignore[GATE_ID] reason` or first lines `# code-rigor: ignore-file GATE_ID`."""
+    """Drop findings acknowledged inline: `# code-rigor: ignore[GATE_ID] reason` or first lines `# code-rigor: ignore-file GATE_ID`.
+
+    An inline ignore comment applies to the finding's own line and to every loop-header line of
+    the flagged loop chain, so a comment on an outer loop also silences the finding reported on
+    the inner loop line.
+    """
     lines = src.splitlines()
     file_ignores: set[str] = set()
     for line in lines:
@@ -588,7 +593,8 @@ def apply_suppressions(findings: list[Finding], src: str) -> list[Finding]:
     for f in findings:
         if f.gate in file_ignores:
             continue
-        if f.gate in line_ignores.get(f.line, set()):
+        scope_lines = {f.line, *getattr(f, "related_lines", ())}
+        if any(f.gate in line_ignores.get(ln, set()) for ln in scope_lines):
             continue
         kept.append(f)
     return kept
