@@ -1,0 +1,46 @@
+{
+  "root": "LAB_CLEAN",
+  "entries": [
+    {
+      "path": "00_INDEX.md",
+      "type": "file"
+    },
+    {
+      "path": "01_ACTIVE/2026-12/plan.md",
+      "type": "file"
+    },
+    {
+      "path": "01_ACTIVE/2026-12/queue.pdf",
+      "type": "file",
+      "md5": "11111111111111111111111111111111",
+      "page_count": 12,
+      "title": "Queue notes"
+    },
+    {
+      "path": "02_EVIDENCE/scan_a.pdf",
+      "type": "file",
+      "md5": "22222222222222222222222222222222",
+      "page_count": 4,
+      "title": "Evidence A"
+    },
+    {
+      "path": "03_DATA_IMMUTABLE/raw.csv",
+      "type": "file",
+      "md5": "33333333333333333333333333333333"
+    },
+    {
+      "path": "90_ARCHIVE/2025/old.pdf",
+      "type": "file",
+      "md5": "44444444444444444444444444444444",
+      "page_count": 7,
+      "title": "Old doc"
+    },
+    {
+      "path": "90_ARCHIVE/2024/older.pdf",
+      "type": "file",
+      "md5": "55555555555555555555555555555555",
+      "page_count": 9,
+      "title": "Older doc"
+    }
+  ]
+}

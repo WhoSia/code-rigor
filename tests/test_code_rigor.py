@@ -9,14 +9,17 @@ import os
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE = ROOT / "gates" / "code_rigor.py"
+G8_FIXTURES = ROOT / "tests" / "fixtures" / "g8"
 sys.path.insert(0, str(ROOT / "gates"))
 import code_rigor  # noqa: E402
+import tree_entropy  # noqa: E402
 
 
 def gates_for(src: str, ext: str = ".py", cfg: dict | None = None) -> list[code_rigor.Finding]:
@@ -769,6 +772,282 @@ class V020RustBraceSupport(unittest.TestCase):
         g1 = [f for f in gates_for(src, ".rs") if f.gate == "G1_NESTED_SCAN"]
         self.assertEqual(len(g1), 1)
         self.assertIn("2 levels deep", g1[0].message)
+
+
+class GateG8TreeEntropy(unittest.TestCase):
+    """G8_TREE_ENTROPY: directory/archive layout, NFD drift and scan-duplicate metadata (check-tree)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(GATE), *args], capture_output=True, text=True, timeout=60)
+
+    def make_tree(self, names: list[str]) -> Path:
+        for name in names:
+            p = self.dir / name
+            if name.endswith("/"):
+                p.mkdir(parents=True, exist_ok=True)
+            else:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("x", encoding="utf-8")
+        return self.dir
+
+    def dir_findings(self) -> list[code_rigor.Finding]:
+        cfg = dict(code_rigor.DEFAULT_CONFIG)
+        entries = tree_entropy.collect_tree(str(self.dir), cfg)
+        return tree_entropy.tree_findings(entries, str(self.dir), cfg)
+
+    def manifest_findings(self, manifest: object) -> list[code_rigor.Finding]:
+        cfg = dict(code_rigor.DEFAULT_CONFIG)
+        return tree_entropy.tree_findings(tree_entropy.manifest_entries(manifest), "TEST", cfg)
+
+    @staticmethod
+    def text_of(findings: list[code_rigor.Finding]) -> str:
+        return "\n".join(f.message for f in findings)
+
+    # --- directory mode
+
+    def test_root_fanout_overflow_error(self):
+        self.make_tree(["00_INDEX.md"] + [f"note_{i:02d}.txt" for i in range(15)])
+        fs = self.dir_findings()
+        self.assertTrue(has(fs, "G8_TREE_ENTROPY", "error"))
+        self.assertIn("fan-out 16", self.text_of(fs))
+
+    def test_root_fanout_at_budget_is_clean(self):
+        self.make_tree(["00_INDEX.md"] + [f"n{i:02d}.txt" for i in range(14)])
+        self.assertEqual(self.dir_findings(), [])
+
+    def test_missing_entry_point_error(self):
+        self.make_tree(["notes.md", "01_ACTIVE/plan.md"])
+        fs = self.dir_findings()
+        self.assertTrue(has(fs, "G8_TREE_ENTROPY", "error"))
+        self.assertIn("no canonical entry point", self.text_of(fs))
+
+    def test_readme_and_start_here_count_as_entry_points(self):
+        self.make_tree(["README.md", "01_ACTIVE/plan.md"])
+        self.assertNotIn("entry point", self.text_of(self.dir_findings()))
+        self.tmp.cleanup()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.make_tree(["00_START_HERE.txt"])
+        self.assertNotIn("entry point", self.text_of(self.dir_findings()))
+
+    def test_sibling_duplicate_archive_buckets_error(self):
+        self.make_tree(["00_INDEX.md", "80_ARCHIVE/old_log.txt", "90_OLD_ARCHIVE/legacy_log.txt"])
+        fs = self.dir_findings()
+        self.assertTrue(has(fs, "G8_TREE_ENTROPY", "error"))
+        self.assertIn("archive buckets coexist", self.text_of(fs))
+
+    def test_single_archive_bucket_is_clean(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/a.md", "90_ARCHIVE/2025/old.md"])
+        self.assertEqual(self.dir_findings(), [])
+
+    def test_duplicate_filename_across_directories_warning(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/notes.pdf", "02_EVIDENCE/notes.pdf"])
+        fs = self.dir_findings()
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0].severity, "warning")
+        self.assertIn("duplicate filename 'notes.pdf' in 2 directories", fs[0].message)
+
+    def test_case_collision_in_same_directory_error(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/Report.pdf", "01_ACTIVE/report.pdf"])
+        fs = self.dir_findings()
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0].severity, "error")
+        self.assertIn("NFC+casefold key", fs[0].message)
+
+    def test_nfd_korean_filename_drift_error(self):
+        nfd = unicodedata.normalize("NFD", "미적1 쎈.pdf")
+        self.assertNotEqual(nfd, unicodedata.normalize("NFC", nfd))
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/" + nfd])
+        fs = self.dir_findings()
+        self.assertTrue(has(fs, "G8_TREE_ENTROPY", "error"))
+        self.assertIn("NFD Jamo-decomposed", self.text_of(fs))
+        self.assertIn(unicodedata.normalize("NFC", nfd), self.text_of(fs))
+
+    def test_nfc_korean_filename_is_clean(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/" + unicodedata.normalize("NFC", "미적1 쎈.pdf")])
+        self.assertEqual(self.dir_findings(), [])
+
+    def test_canonical_entry_names_are_not_duplicate_warnings(self):
+        self.make_tree(["README.md", "01_ACTIVE/README.md", "02_EVIDENCE/README.md"])
+        self.assertEqual(self.dir_findings(), [])
+
+    # --- manifest mode
+
+    def test_manifest_nested_tree_shape(self):
+        children = [{"name": "00_INDEX.md", "type": "file"}]
+        children += [{"name": f"x{i:02d}.txt", "type": "file"} for i in range(15)]
+        fs = self.manifest_findings({"tree": {"name": "LAB", "children": children}})
+        self.assertIn("fan-out 16", self.text_of(fs))
+        self.assertNotIn("entry point", self.text_of(fs))
+
+    def test_manifest_flat_entries_imply_parent_dirs(self):
+        fs = self.manifest_findings({"entries": ["notes.txt", "80_ARCHIVE/a.txt", "90_OLD_ARCHIVE/b.txt"]})
+        text = self.text_of(fs)
+        self.assertIn("no canonical entry point", text)
+        self.assertIn("archive buckets coexist", text)
+
+    def test_manifest_scan_duplicate_same_page_count_warning(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "02_EVIDENCE/a.pdf", "md5": "a" * 32, "page_count": 12, "title": "Algebra"},
+            {"path": "02_EVIDENCE/b.pdf", "md5": "b" * 32, "page_count": 12, "title": "Geometry"},
+        ]})
+        scan = [f for f in fs if "different md5" in f.message]
+        self.assertEqual(len(scan), 1)
+        self.assertEqual(scan[0].severity, "warning")
+        self.assertIn("page_count=12", scan[0].message)
+        for token in ("page_count", "perceptual_hash", "dHash/pHash", "sample_ocr_digest"):
+            self.assertIn(token, scan[0].fix)
+
+    def test_manifest_scan_duplicate_similar_title_warning(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "01_ACTIVE/하이탑 통합과학 2권 (교사용).pdf", "md5": "c" * 32, "page_count": 300,
+             "title": "하이탑 통합과학 2권 (교사용)"},
+            {"path": "01_ACTIVE/하이탑 통합과학 2권 스캔본.pdf", "md5": "d" * 32, "page_count": 280,
+             "title": "하이탑 통합과학 2권 스캔본"},
+        ]})
+        scan = [f for f in fs if "different md5" in f.message]
+        self.assertEqual(len(scan), 1)
+        self.assertIn("title~", scan[0].message)
+
+    def test_manifest_identical_md5_is_not_flagged(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "02_EVIDENCE/a.pdf", "md5": "e" * 32, "page_count": 5, "title": "Same"},
+            {"path": "02_EVIDENCE/b.pdf", "md5": "e" * 32, "page_count": 5, "title": "Same"},
+        ]})
+        self.assertNotIn("different md5", self.text_of(fs))
+
+    def test_manifest_phash_and_ocr_prove_different_documents(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "02_EVIDENCE/a.pdf", "md5": "1" * 32, "page_count": 8, "title": "Alpha",
+             "perceptual_hash": "ph_aaa", "sample_ocr_digest": "ocr_aaa"},
+            {"path": "02_EVIDENCE/b.pdf", "md5": "2" * 32, "page_count": 8, "title": "Omega",
+             "perceptual_hash": "ph_bbb", "sample_ocr_digest": "ocr_bbb"},
+        ]})
+        self.assertNotIn("different md5", self.text_of(fs))
+
+    def test_manifest_different_pages_and_title_not_flagged(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "02_EVIDENCE/a.pdf", "md5": "3" * 32, "page_count": 4, "title": "Alpha"},
+            {"path": "02_EVIDENCE/b.pdf", "md5": "4" * 32, "page_count": 9, "title": "Omega"},
+        ]})
+        self.assertNotIn("different md5", self.text_of(fs))
+
+    def test_manifest_scan_pair_emitted_once_across_buckets(self):
+        fs = self.manifest_findings({"entries": [
+            {"path": "00_INDEX.md"},
+            {"path": "02_EVIDENCE/a.pdf", "md5": "5" * 32, "page_count": 6, "title": "Same title"},
+            {"path": "02_EVIDENCE/b.pdf", "md5": "6" * 32, "page_count": 6, "title": "Same title"},
+        ]})
+        self.assertEqual(len([f for f in fs if "different md5" in f.message]), 1)
+
+    # --- fixtures
+
+    def test_fixture_clean_manifest_has_no_findings(self):
+        p = self.run_cli("check-tree", str(G8_FIXTURES / "lab_clean.json"), "--format", "json")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        data = json.loads(p.stdout)
+        self.assertEqual(data["summary"], {"errors": 0, "warnings": 0})
+        self.assertEqual(data["findings"], [])
+
+    def test_fixture_messy_manifest_reports_every_subcheck(self):
+        cfg = dict(code_rigor.DEFAULT_CONFIG)
+        entries = tree_entropy.load_manifest(str(G8_FIXTURES / "lab_messy.json"))
+        fs = tree_entropy.tree_findings(entries, "lab_messy.json", cfg)
+        text = self.text_of(fs)
+        for needle in ("fan-out 16", "no canonical entry point", "archive buckets coexist",
+                       "NFD Jamo-decomposed", "NFC+casefold key", "duplicate filename",
+                       "title~", "page_count=12"):
+            self.assertIn(needle, text)
+        self.assertEqual(sum(f.severity == "error" for f in fs), 5)
+        self.assertEqual(sum(f.severity == "warning" for f in fs), 3)
+
+    # --- CLI contract
+
+    def test_cli_check_tree_clean_exit_0_json_contract(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/a.md", "90_ARCHIVE/old.md"])
+        p = self.run_cli("check-tree", str(self.dir), "--format", "json")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        data = json.loads(p.stdout)
+        for key in ("tool", "version", "files_checked", "summary", "findings", "next_action"):
+            self.assertIn(key, data)
+        self.assertEqual(data["tool"], "code-rigor")
+        self.assertEqual(data["files_checked"], 3)
+        self.assertEqual(data["findings"], [])
+        self.assertTrue(data["next_action"].startswith("NEXT:"))
+
+    def test_cli_check_tree_error_exit_1_and_json_finding_contract(self):
+        p = self.run_cli("check-tree", str(G8_FIXTURES / "lab_messy.json"), "--format", "json")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        data = json.loads(p.stdout)
+        self.assertGreaterEqual(data["summary"]["errors"], 4)
+        self.assertGreaterEqual(data["summary"]["warnings"], 2)
+        for f in data["findings"]:
+            self.assertEqual(set(f), {"gate", "severity", "file", "line", "message", "fix", "classic"})
+            self.assertEqual(f["gate"], "G8_TREE_ENTROPY")
+            self.assertGreaterEqual(f["line"], 1)
+            self.assertTrue(f["fix"])
+            self.assertTrue(f["classic"])
+        self.assertIn("check-tree", data["next_action"])
+
+    def test_cli_check_tree_text_output_has_fix_and_next(self):
+        self.make_tree(["notes.md", "01_ACTIVE/" + unicodedata.normalize("NFD", "미적1 쎈.pdf")])
+        p = self.run_cli("check-tree", str(self.dir))
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("G8_TREE_ENTROPY", p.stdout)
+        self.assertIn("FIX:", p.stdout)
+        self.assertIn("NEXT:", p.stdout)
+
+    def test_cli_check_tree_manifest_flag_and_positional(self):
+        clean = str(G8_FIXTURES / "lab_clean.json")
+        self.assertEqual(self.run_cli("check-tree", clean).returncode, 0)
+        self.assertEqual(self.run_cli("check-tree", "--manifest", clean).returncode, 0)
+        self.assertEqual(self.run_cli("check-tree", "--manifest", str(G8_FIXTURES / "lab_messy.json")).returncode, 1)
+
+    def test_cli_check_tree_agents_format(self):
+        p = self.run_cli("check-tree", str(G8_FIXTURES / "lab_messy.json"), "--format", "agents")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("AGENTS.md checklist", p.stdout)
+        self.assertIn("G8_TREE_ENTROPY", p.stdout)
+
+    def test_cli_check_tree_missing_path_exit_2(self):
+        self.assertEqual(self.run_cli("check-tree", str(self.dir / "nope")).returncode, 2)
+
+    def test_cli_check_tree_bad_manifest_exit_2(self):
+        bad = self.dir / "bad.json"
+        bad.write_text("{not json", encoding="utf-8")
+        self.assertEqual(self.run_cli("check-tree", str(bad)).returncode, 2)
+
+    def test_cli_check_tree_max_fanout_override(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/a.md", "02_EVIDENCE/b.md", "90_ARCHIVE/c.md"])
+        self.assertEqual(self.run_cli("check-tree", str(self.dir)).returncode, 0)
+        self.assertEqual(self.run_cli("check-tree", str(self.dir), "--max-fanout", "3").returncode, 1)
+
+    def test_cli_list_includes_g8_and_check_does_not_emit_tree_gate(self):
+        p = self.run_cli("list")
+        self.assertIn("G8_TREE_ENTROPY", p.stdout)
+        self.make_tree(["notes.md"])
+        q = self.run_cli("check", str(self.dir), "--format", "json")
+        data = json.loads(q.stdout)
+        self.assertFalse(any(f["gate"] == "G8_TREE_ENTROPY" for f in data["findings"]))
+
+    def test_check_tree_is_read_only(self):
+        self.make_tree(["00_INDEX.md", "01_ACTIVE/notes.pdf"])
+        before = sorted((p.relative_to(self.dir).as_posix(), p.read_bytes()) for p in self.dir.rglob("*") if p.is_file())
+        self.run_cli("check-tree", str(self.dir), "--format", "json")
+        after = sorted((p.relative_to(self.dir).as_posix(), p.read_bytes()) for p in self.dir.rglob("*") if p.is_file())
+        self.assertEqual(before, after)
 
 
 if __name__ == "__main__":

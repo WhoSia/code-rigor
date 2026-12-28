@@ -1,0 +1,105 @@
+{
+  "root": "LAB_MESSY",
+  "entries": [
+    {
+      "path": "notes_intro.md",
+      "type": "file"
+    },
+    {
+      "path": "80_ARCHIVE/2019/old_log.txt",
+      "type": "file"
+    },
+    {
+      "path": "90_OLD_ARCHIVE/2018/legacy_log.txt",
+      "type": "file"
+    },
+    {
+      "path": "01_ACTIVE/notes.pdf",
+      "type": "file"
+    },
+    {
+      "path": "02_EVIDENCE/notes.pdf",
+      "type": "file"
+    },
+    {
+      "path": "01_ACTIVE/하이탑 통합과학 2권 (교사용).pdf",
+      "type": "file",
+      "md5": "1a2b3c4d5e6f708192a3b4c5d6e7f801",
+      "page_count": 300,
+      "title": "하이탑 통합과학 2권 (교사용)"
+    },
+    {
+      "path": "01_ACTIVE/하이탑 통합과학 2권 스캔본.pdf",
+      "type": "file",
+      "md5": "9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+      "page_count": 280,
+      "title": "하이탑 통합과학 2권 스캔본"
+    },
+    {
+      "path": "02_EVIDENCE/answer_key.pdf",
+      "type": "file",
+      "md5": "aaaa0000bbbb1111cccc2222dddd3333",
+      "page_count": 12,
+      "title": "Answer key"
+    },
+    {
+      "path": "02_EVIDENCE/answer_key_scan.pdf",
+      "type": "file",
+      "md5": "bbbb1111cccc2222dddd3333eeee4444",
+      "page_count": 12,
+      "title": "정답표"
+    },
+    {
+      "path": "02_EVIDENCE/미적1 쎈.pdf",
+      "type": "file"
+    },
+    {
+      "path": "03_DATA_IMMUTABLE/Report.pdf",
+      "type": "file"
+    },
+    {
+      "path": "03_DATA_IMMUTABLE/report.pdf",
+      "type": "file"
+    },
+    {
+      "path": "misc_01.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_02.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_03.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_04.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_05.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_06.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_07.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_08.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_09.txt",
+      "type": "file"
+    },
+    {
+      "path": "misc_10.txt",
+      "type": "file"
+    }
+  ]
+}
