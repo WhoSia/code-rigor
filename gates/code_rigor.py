@@ -7,6 +7,9 @@ Usage
 -----
     python3 gates/code_rigor.py check PATH [PATH ...] [--format text|json|agents]
                                            [--brief] [--strict] [--config FILE]
+    python3 gates/code_rigor.py check-tree DIR|MANIFEST.json [...] [--manifest FILE]
+                                           [--format text|json|agents] [--brief] [--strict]
+                                           [--max-fanout N] [--config FILE]
     python3 gates/code_rigor.py list
     python3 gates/code_rigor.py selftest
 
@@ -18,7 +21,9 @@ Exit codes
 
 Each finding points at a line and carries one-line `fix` and a classic CS source.
 Gate catalogue: G1_NESTED_SCAN, G2_ERROR_SWALLOW, G3_REGEX_NESTED,
-G4_SQL_UNSAFE, G5_SECRET_OR_UNSAFE, G6_CONTRACT_MISSING, G7_COMPLEXITY_BUDGET.
+G4_SQL_UNSAFE, G5_SECRET_OR_UNSAFE, G6_CONTRACT_MISSING, G7_COMPLEXITY_BUDGET,
+G8_TREE_ENTROPY (check-tree: directory/archive layout, NFD drift, scan-duplicate metadata;
+the G8 implementation lives in gates/tree_entropy.py).
 """
 # code-rigor: ignore-file G1_NESTED_SCAN — walks the AST of one source file (bounded by file size, not user input).
 from __future__ import annotations
@@ -44,6 +49,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "brief_limit": 5,
     "text_limit": 25,
     "constant_loop_max": 64,
+    "max_fanout": 15,
+    "tree_title_similarity": 0.85,
     "skip_dirs": [".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", ".mypy_cache", ".pytest_cache"],
     "extensions": [".py", ".sql", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".go", ".rs", ".java", ".kt", ".rb", ".c", ".h", ".cpp", ".hpp", ".cs", ".sh"],
 }
@@ -83,6 +90,11 @@ GATES: dict[str, dict[str, str]] = {
         "title": "Oversized function / deep nesting / too many parameters",
         "classic": "Parnas (1972) On the Criteria To Be Used in Decomposing Systems into Modules; Brooks (1987) No Silver Bullet; Ousterhout (2018) A Philosophy of Software Design",
         "rule": "Keep functions small and deep-nesting bounded; split along information-hiding boundaries, not arbitrary lines.",
+    },
+    "G8_TREE_ENTROPY": {
+        "title": "Directory/archive tree entropy (fan-out, entry point, duplicate names, NFD drift, scan duplicates)",
+        "classic": "Bayer & McCreight (1972) Organization and Maintenance of Large Ordered Indexes (B-tree fan-out); Comer (1979) The Ubiquitous B-Tree; Davis & Whistler, Unicode Standard Annex #15 (NFC/NFD)",
+        "rule": "Bound root fan-out (<= 15, a B-tree node), keep one canonical entry point and one archive bucket, store names in NFC, and cross-check same-page_count different-md5 files (page_count + perceptual_hash + sample_ocr_digest) before any dedup.",
     },
 }
 
@@ -1047,6 +1059,8 @@ def render_agents(rep: Report) -> str:
 
 def selftest() -> int:
     """Tiny in-process self-check (no files written)."""
+    import tree_entropy
+
     samples = {
         "bad.py": "def f(xs, ys):\n    for x in xs:\n        for y in ys:\n            pass\n",
         "clean.py": "def f(xs):\n    return sum(xs)\n",
@@ -1060,8 +1074,39 @@ def selftest() -> int:
         "for (const a of xs) { use(a); }\nfor (const x of xs) {\n  for (const y of ys) {\n    use(x, y);\n  }\n}\n",
         "selftest.mjs", cfg)
     assert any(f.gate == "G1_NESTED_SCAN" and "2 levels deep" in f.message for f in brace), "brace single-line loop leaked depth"
-    print("code-rigor selftest: PASS (G1 fires on nested loops; clean snippet passes; single-line brace loop stays balanced)")
+    flat = [f"f{i:02d}.txt" for i in range(16)]
+    messy = tree_entropy.tree_findings(tree_entropy.manifest_entries(flat), "selftest", cfg)
+    assert any("fan-out" in f.message for f in messy), "G8 fan-out did not fire"
+    clean = tree_entropy.tree_findings(
+        tree_entropy.manifest_entries(["00_INDEX.md", "01_ACTIVE/a.pdf", "90_ARCHIVE/old.pdf"]), "selftest", cfg)
+    assert not clean, f"G8 clean sample produced findings: {clean}"
+    print("code-rigor selftest: PASS (G1 nested loops, G8 tree fan-out fires; clean snippets pass; brace loop balanced)")
     return 0
+
+
+def _add_tree_parser(sub: Any) -> None:
+    """Register the G8_TREE_ENTROPY `check-tree` subcommand on the argparse subparsers."""
+    p_tree = sub.add_parser("check-tree", help="G8_TREE_ENTROPY: check a directory layout or a tree JSON manifest")
+    p_tree.add_argument("paths", nargs="*", help="directory or tree manifest JSON")
+    p_tree.add_argument("--manifest", action="append", default=None, help="tree JSON manifest path (repeatable)")
+    p_tree.add_argument("--format", choices=["text", "json", "agents"], default="text")
+    p_tree.add_argument("--brief", action="store_true", help="show at most brief_limit findings")
+    p_tree.add_argument("--strict", action="store_true", help="treat warnings as failures")
+    p_tree.add_argument("--max-fanout", type=int, default=None, help="override config max_fanout")
+    p_tree.add_argument("--config", default=None, help="JSON file overriding thresholds")
+
+
+def _emit_report(rep: Report, args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    """Print a report in the chosen format and return the process exit code (0 clean, 1 failed)."""
+    limit = cfg["brief_limit"] if args.brief else cfg["text_limit"]
+    if args.format == "json":
+        print(json.dumps(rep.to_dict(), ensure_ascii=False, indent=1))
+    elif args.format == "agents":
+        print(render_agents(rep))
+    else:
+        print(render_text(rep, limit))
+    failed = rep.errors > 0 or (args.strict and rep.warnings > 0)
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1075,6 +1120,7 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("--strict", action="store_true", help="treat warnings as failures")
     p_check.add_argument("--config", default=None, help="JSON file overriding thresholds")
 
+    _add_tree_parser(sub)
     sub.add_parser("list", help="list gate catalogue")
     sub.add_parser("selftest", help="run built-in self-check")
 
@@ -1089,7 +1135,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "selftest":
         return selftest()
-    if args.cmd != "check":
+    if args.cmd not in ("check", "check-tree"):
         parser.print_help()
         return 2
 
@@ -1098,22 +1144,28 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"code-rigor: bad config: {exc}", file=sys.stderr)
         return 2
+    if args.cmd == "check-tree":
+        return _run_tree_cli(args, cfg)
     try:
         rep = run_check(args.paths, cfg)
     except FileNotFoundError as exc:
         print(f"code-rigor: path not found: {exc}", file=sys.stderr)
         return 2
+    return _emit_report(rep, args, cfg)
 
-    limit = cfg["brief_limit"] if args.brief else cfg["text_limit"]
-    if args.format == "json":
-        print(json.dumps(rep.to_dict(), ensure_ascii=False, indent=1))
-    elif args.format == "agents":
-        print(render_agents(rep))
-    else:
-        print(render_text(rep, limit))
 
-    failed = rep.errors > 0 or (args.strict and rep.warnings > 0)
-    return 1 if failed else 0
+def _run_tree_cli(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    """Dispatch `check-tree`: import the G8 module lazily, run it, print the report and exit code."""
+    import tree_entropy  # local import: tree_entropy imports this module for the Finding/Report contract
+
+    if getattr(args, "max_fanout", None) is not None:
+        cfg["max_fanout"] = int(args.max_fanout)
+    try:
+        rep = tree_entropy.run_tree_check(list(args.paths), list(args.manifest or []), cfg)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"code-rigor: {exc}", file=sys.stderr)
+        return 2
+    return _emit_report(rep, args, cfg)
 
 
 if __name__ == "__main__":

@@ -31,7 +31,8 @@
               "G4_SQL_UNSAFE",
               "G5_SECRET_OR_UNSAFE",
               "G6_CONTRACT_MISSING",
-              "G7_COMPLEXITY_BUDGET"
+              "G7_COMPLEXITY_BUDGET",
+              "G8_TREE_ENTROPY"
             ]
           },
           "severity": {"enum": ["error", "warning"]},
