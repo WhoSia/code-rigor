@@ -2,6 +2,26 @@
 
 All notable changes to code-rigor are recorded here. The format follows Keep a Changelog; versions use SemVer.
 
+## [Unreleased]
+
+### Added
+
+- **`G8_TREE_ENTROPY`** — directory/archive layout gate behind a new `check-tree <dir|manifest.json>` subcommand (`gates/tree_entropy.py`, stdlib only, read-only):
+  - `root_fanout` (error): top-level entries > `max_fanout` (default 15 — a B-tree node budget).
+  - `missing_entry` (error): no canonical `00_INDEX` / `README` / `00_START_HERE` at the root.
+  - `dup_archive` (error): two or more sibling archive buckets at the root (`80_ARCHIVE` + `90_OLD_ARCHIVE`).
+  - `nfd_drift` (error): path component stored as NFD Jamo instead of NFC.
+  - `name_collision` (error, same directory) and `dup_filename` (warning, across directories) on the NFC+casefold-normalized basename.
+  - `scan_dup_candidate` (warning, manifest metadata): different `md5` but the same `page_count` or a similar title — `FIX:` prescribes the cross-check `page_count` + `perceptual_hash` (dHash/pHash) + `sample_ocr_digest` before any dedup; pairs whose phash and OCR digest both differ are not flagged.
+- Tree JSON manifests: flat `{"entries": [...]}` or nested `{"tree": {"name": …, "children": [...]}}`; any metadata key other than path/name/type/kind/children (md5, page_count, title, perceptual_hash, sample_ocr_digest, …) is carried into the scan-duplicate check.
+- `--manifest FILE`, `--format text|json|agents`, `--brief`, `--strict`, `--max-fanout N`, `--config FILE` on `check-tree`; config thresholds `max_fanout` (15) and `tree_title_similarity` (0.85); `schemas/gate_report.schema.json` enum adds `G8_TREE_ENTROPY`.
+- Tests: 97 → 128 (`tests/test_code_rigor.py`), fixtures `tests/fixtures/g8/lab_messy.json` (5 errors + 3 warnings) and `lab_clean.json` (0 findings).
+- Docs: `G8_TREE_ENTROPY` usage, the 00-90 lab tree spec (`00_INDEX / 01_ACTIVE / 02_EVIDENCE / 03_DATA_IMMUTABLE / 90_ARCHIVE`, fan-out <= 15), and the feedback-based harness strengthening loop (observe failure → add deterministic gate/test → reuse zero-token path) in `skills/code-rigor/SKILL.md`, `README.md` and `skills/code-rigor/references/ko.md`.
+
+### Unchanged
+
+- `check` (G1–G7) behaviour and all 97 pre-existing tests; `selftest` now also asserts G8 fires on a 16-entry flat root.
+
 ## [0.2.0] — 2026-12-26
 
 ### Added

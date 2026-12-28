@@ -10,7 +10,7 @@ metadata:
 ---
 # code-rigor
 
-A deterministic, zero-token **CS fundamentals gate** for AI coding work. It turns eight pillars of classic computer science into 7 executable checks with line-level findings, a one-line fix, and the primary source that justifies the rule. Rules live in code (`gates/code_rigor.py`), not in a prompt you have to repeat; the failing line's `FIX:` is the only instruction you need at that moment.
+A deterministic, zero-token **CS fundamentals gate** for AI coding work. It turns eight pillars of classic computer science into 8 executable gates (source gates `G1`–`G7` plus the directory/archive tree gate `G8_TREE_ENTROPY`) with line-level findings, a one-line fix, and the primary source that justifies the rule. Rules live in code (`gates/code_rigor.py`, `gates/tree_entropy.py`), not in a prompt you have to repeat; the failing line's `FIX:` is the only instruction you need at that moment.
 
 **When to use:** before committing or reviewing code; whenever you write loops, SQL, regex, exception handlers, secrets/config, or refactor; whenever a request sounds like "make it work quickly".
 **When not to use:** prose, design-only sketching with no code, or repos whose linter already enforces this (do not double-report).
@@ -26,6 +26,7 @@ A deterministic, zero-token **CS fundamentals gate** for AI coding work. It turn
    python3 gates/code_rigor.py check <path> --brief    # top 5 only (low context)
    python3 gates/code_rigor.py check <path> --format json
    python3 gates/code_rigor.py check <path> --format agents   # AGENTS.md checklist
+   python3 gates/code_rigor.py check-tree <dir|manifest.json> # G8_TREE_ENTROPY (layout / scan dedup)
    ```
    Exit `0` = no errors, `1` = errors (or warnings under `--strict`), `2` = usage.
 5. **Verify, then declare done.** Run the tests and the gate together. Never say "done" before both pass. If no test exists, write one that fails first.
@@ -62,8 +63,70 @@ Full citations and adoptable reading: `references/classics.md`.
 | `G5_SECRET_OR_UNSAFE` | secret-like literal; `verify=False`; home absolute path; `eval`/`exec` dynamic; `0o777`; `shell=True` | error / warning | env/vault; TLS on; config root; literal parser; least privilege |
 | `G6_CONTRACT_MISSING` | public function with no docstring, no guard, no types | warning | write contract first (docstring + hints + assert/raise) |
 | `G7_COMPLEXITY_BUDGET` | function >50 lines; >4 nesting; >6 params | warning | split on boundaries; guard clauses; param object |
+| `G8_TREE_ENTROPY` | `check-tree` only: root fan-out >15; no entry point; 2+ archive buckets; NFD names; case collisions; duplicate filenames; same-page/similar-title different-md5 scan candidates (manifest) | error / warning | 00-90 buckets; 00_INDEX.md; single 90_ARCHIVE; NFC rename; cross-check page_count + perceptual_hash + sample_ocr_digest |
 
-Thresholds are data: override with `--config thresholds.json` (`max_function_lines`, `max_nesting_depth`, `max_params`, `loop_depth_error`, `min_secret_length`, `brief_limit`, `text_limit`, `constant_loop_max`). Directory mode scans `.py .sql .js .jsx .mjs .cjs .ts .tsx .mts .cts .go .rs .java .kt .rb .c .h .cpp .hpp .cs .sh`.
+Thresholds are data: override with `--config thresholds.json` (`max_function_lines`, `max_nesting_depth`, `max_params`, `loop_depth_error`, `min_secret_length`, `brief_limit`, `text_limit`, `constant_loop_max`, `max_fanout`, `tree_title_similarity`). Directory mode scans `.py .sql .js .jsx .mjs .cjs .ts .tsx .mts .cts .go .rs .java .kt .rb .c .h .cpp .hpp .cs .sh`.
+
+## G8_TREE_ENTROPY — directory/archive tree gate (`check-tree`)
+
+`check` reads source code; `check-tree` reads a **directory or tree JSON manifest** and checks its layout:
+
+```bash
+python3 gates/code_rigor.py check-tree labs/KSGT/                # walk a directory (read-only)
+python3 gates/code_rigor.py check-tree tree_manifest.json       # manifest: page_count/md5 metadata
+python3 gates/code_rigor.py check-tree --manifest tree.json --format json --strict
+python3 gates/code_rigor.py check-tree labs/C3X/ --max-fanout 12
+```
+
+Exit `0` clean, `1` errors (or warnings under `--strict`), `2` usage/IO. Findings follow the same contract (`file:line SEVERITY GATE: message` + `FIX:` + `classic` + `NEXT:`), with `line` = 1 because a path has no line.
+
+| Sub-check | Severity | Fires on | Fix |
+|---|---|---|---|
+| `root_fanout` | error | root has > `max_fanout` (default 15) top-level entries — flat sprawl makes lookup O(n) | group into the 00-90 buckets; older material under `90_ARCHIVE/{YYYY or version}` |
+| `missing_entry` | error | no `00_INDEX.*`, `README.*` or `00_START_HERE.*` at the root | add `00_INDEX.md` linking every bucket |
+| `dup_archive` | error | two or more sibling archive buckets at the root (`80_ARCHIVE` + `90_OLD_ARCHIVE`, …) | keep one `90_ARCHIVE`; nest older buckets inside it |
+| `nfd_drift` | error | a path component is stored as NFD Jamo (`unicodedata.normalize('NFC', name) != name`) | rename to the NFC spelling, then re-sync the index |
+| `name_collision` | error | two names in **one** directory collapse to the same NFC+casefold key (`Report.pdf` vs `report.pdf`) | rename so the keys differ; never rely on letter case |
+| `dup_filename` | warning | the same NFC+casefold basename appears in >1 directory (canonical `README`/`00_INDEX` names excluded) | keep one canonical copy; rename by date/version/source, index by md5 |
+| `scan_dup_candidate` | warning | manifest metadata: different `md5` but the same `page_count` or a similar title | **do not dedup or delete yet**: cross-check `page_count` + `perceptual_hash` (dHash/pHash) + `sample_ocr_digest`; all three equal → same scan, otherwise keep both |
+
+### 00-90 lab tree spec (data-structure-shaped directory)
+
+A lab folder is a **B-tree node**, not a pile: at most 15 children per directory, one canonical entry point, one archive.
+
+```text
+LAB/
+├── 00_INDEX.md            # canonical entry point: links the buckets, states owner + updated date
+├── 01_ACTIVE/             # current work (dated sub-buckets when needed: 01_ACTIVE/2026-12/)
+├── 02_EVIDENCE/           # notes, extracted data, review evidence
+├── 03_DATA_IMMUTABLE/     # raw/manifest data; never edited in place (md5 in manifest)
+└── 90_ARCHIVE/            # ONLY archive bucket; older buckets nest by year/version (90_ARCHIVE/2025/)
+```
+
+- **One entry point** at the root: `00_INDEX.md` (preferred), `README.md` or `00_START_HERE.md`.
+- **One archive**: superseded versions go to `90_ARCHIVE/{YYYY or version}`, never to a second sibling `*_ARCHIVE` folder.
+- **Fan-out <= 15** (`max_fanout`): an index node wider than that is a linear scan; split into a bucket and update `00_INDEX.md`.
+- **Names in NFC**: macOS/Drive sometimes stores Hangul as NFD Jamo (`미적`) — the same visual name, different bytes. `nfd_drift` reports it; rename to NFC before the split becomes two rows.
+- **Metadata manifests** keep scan-duplicate checks deterministic without opening files:
+
+```json
+{"entries": [
+  {"path": "00_INDEX.md", "type": "file"},
+  {"path": "02_EVIDENCE/answer_key.pdf", "type": "file",
+   "md5": "aaaa0000…", "page_count": 12, "title": "Answer key",
+   "perceptual_hash": "dhash:…", "sample_ocr_digest": "sha256:…"}
+]}
+```
+
+A nested `{"tree": {"name": "LAB", "children": [...]}}` shape is also accepted. Pairs whose `perceptual_hash` **and** `sample_ocr_digest` both differ are proven different documents and are not flagged.
+
+## Feedback-based harness strengthening loop
+
+Every field failure ends as a deterministic rule, not a reminder:
+
+1. **Observe the failure** — record the concrete case (file names, hashes, ids) before touching anything.
+2. **Add a deterministic gate + test** — encode the failure as a zero-token check (a new sub-check or gate) with a failing fixture and a clean fixture, then run the gate and the tests together. Examples from the field that are now in this skill: different scans of the same document must not be deduped by md5 alone (→ `scan_dup_candidate` + the 3-way cross-check in `FIX:`); Drive moves must be preceded by an inbound-reference check by file ID, not by name (RITHM 2.9 rename incident); NFD Hangul names are a byte-level split (→ `nfd_drift`).
+3. **Reuse the zero-token path** — write down the path that cost nothing (e.g. a public `/preview.do` → `/view/acpt/*.pdf` download route, or a manifest already produced) next to its evidence so the next run reuses it instead of paying for discovery again. A failure that is not encoded stays a failure; a fix that is not recorded is paid for twice.
 
 ## Suppressing a gate (rare, narrow, with a reason)
 
@@ -82,6 +145,9 @@ A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `co
 ## Hard stops
 
 - Do not silence a gate by deleting the code's contract, narrowing `except` to `BaseException`, or adding a bare `try/except: pass`. Fix the cause; if a threshold is genuinely wrong, change the config with a comment and tell the user.
+- Do not deduplicate or delete documents on `md5`/title alone when a different scan may be the same document: cross-check `page_count` + `perceptual_hash` + `sample_ocr_digest` first (`G8_TREE_ENTROPY` `FIX:`).
+- Do not move or rename an indexed file before checking its inbound references by ID (not by name); a rename that ignores references breaks every link silently.
+- Never store new names in NFD; normalize to NFC before writing to disk.
 - Do not use regex to parse nested delimiters (HTML/JSON/code blocks).
 - Do not hard-code secrets or personal paths, not even "temporarily".
 - Do not claim completion without a passing gate run **and** a passing test.
@@ -89,11 +155,13 @@ A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `co
 
 ## Files
 
-- `gates/code_rigor.py` — the checker (stdlib only, read-only).
-- `tests/test_code_rigor.py` — 97 unit tests. `python3 -m unittest discover -s tests`.
+- `gates/code_rigor.py` — the checker for G1–G7 plus CLI dispatch (`check`, `check-tree`, `list`, `selftest`); stdlib only, read-only.
+- `gates/tree_entropy.py` — G8_TREE_ENTROPY (`check-tree`): directory walk, tree manifest parser, layout/scan-dedup checks.
+- `tests/test_code_rigor.py` — 128 unit tests. `python3 -m unittest discover -s tests`.
+- `tests/fixtures/g8/` — messy and clean tree manifests (`lab_messy.json` = 5 errors + 3 warnings, `lab_clean.json` = 0 findings).
 - `evals/` — before/after fixtures, `run_eval.py` (7 errors → 0), `trigger_check.py` (12/12).
 - `tools/jev-router/` — TypeScript strict candidate router (zero runtime deps) + compiled `dist/` + 31 tests.
-- `schemas/decision_ledger.schema.json` — JSON Schema for jev-router ledger records.
+- `schemas/decision_ledger.schema.json` — JSON Schema for jev-router ledger records (report schema: `schemas/gate_report.schema.json`, includes `G8_TREE_ENTROPY`).
 - `references/classics.md` — 8-pillar reading list with verified DOIs/ISBNs.
 - `references/ko.md` — Korean summary (optional companion).
 - `THIRD_PARTY_NOTICES.md` — attribution for adopted ideas (MIT/CC0) and idea-only sources.
