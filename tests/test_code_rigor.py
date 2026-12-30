@@ -281,6 +281,34 @@ class GateG7ComplexityBudget(unittest.TestCase):
         fs = gates_for(src)
         self.assertTrue(has(fs, "G7_COMPLEXITY_BUDGET", "warning"))
 
+    def test_nested_function_is_reported_once(self):
+        src = ("def outer(a):\n"
+               "    \"\"\"Doc.\"\"\"\n"
+               "    def mid(b):\n"
+               "        def inner(c, d, e, f2, g, h, i, j):\n"
+               "            return c\n"
+               "        return inner\n"
+               "    return mid\n")
+        fs = gates_for(src)
+        inner = [f for f in fs if "`inner`" in f.message]
+        self.assertEqual(len(inner), 1)
+        self.assertEqual(inner[0].gate, "G7_COMPLEXITY_BUDGET")
+
+    def test_triple_nested_function_visit_is_linear(self):
+        src = ("def a1(x):\n"
+               "    \"\"\"Doc.\"\"\"\n"
+               "    def a2(x, y, z, p, q, r, s, t):\n"
+               "        def a3(x, y, z, p, q, r, s, t):\n"
+               "            def a4(x, y, z, p, q, r, s, t):\n"
+               "                return x\n"
+               "            return a4\n"
+               "        return a3\n"
+               "    return a2\n")
+        fs = gates_for(src)
+        for name in ("a2", "a3", "a4"):
+            hits = [f for f in fs if f"`{name}`" in f.message]
+            self.assertEqual(len(hits), 1, name)
+
     def test_self_cls_not_counted(self):
         src = ("class C:\n"
                "    def m(self, a, b, c):\n"
