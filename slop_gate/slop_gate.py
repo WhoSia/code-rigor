@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# code-rigor: ignore-file G1_NESTED_SCAN — prose scan: linear passes over one document bounded by document length, not algorithmic input data.
 """slop_gate.py — 한·영 AI 슬롭 0토큰 하드 게이트 (stdlib only, Python 3.10+).
 
 기존 `slop_lint_v1.py`(WhoSia/C3X slop_lint.py v1.0.0, vendored)의 마스킹·문단·문장
 유틸을 재사용하고, 규칙과 임계값은 `rules_kr_en.json`이 단일 진실의 원천이다.
 
-검사 그룹 (modes: paper | novel | email)
+검사 그룹 (modes: paper | novel | email | shorts)
   workspace_terms   작업장 용어 누출 0건
   ko_forecast       예고문 금지 ("살펴보자", "방향이 잡혀", "그 답을 사례들이 줘" ...)
   ko_conclusion_buried  결론 선제시 (배경 상투어 도입·뒤로 미루기·끝에서만 결론)
@@ -21,6 +22,18 @@
   cut_last_sentence 문단 끝 요약·격언·의의 선언
   ko_jeok           "~적" 남발
   su_can_run        "~할 수 있다" 연속
+
+v1.2.1 (ATLAS §5–§6) 추가 규칙 — 모두 warn 전용, 자동 수정 없음:
+  ko_em_dash_density       본문 줄표(—) 밀도 (제목·표·인용·코드 제외)
+  ko_long_sentence_deficit 100자 이상 긴 문장 결핍
+  ko_comma_density         쉼표/1k자 · 쉼표 포함 문장 비율
+  ko_discourse_opener_tick 문두 '그다음'·'첫 번째는'·'이유가 여기 있다'·'편이 낫다'·'셈이다'
+  ko_paper_excess_verb     paper 모드 시사하*·강조하* (인용 제외)
+  en_slop_phrase           영문 소설·에세이 Antislop 상위 어구 40 + 단어 20
+  en_contrastive_struct    It's not X it's Y / not just X but Y / worth noting / 헤지 / 감탄
+  shorts_*                 --mode shorts: 같은 끝말 4문장 연속 · 구어 끝말 혼합 · 약어 표기
+  narrative_flattening     --mode novel v2: 정서 극성 폭 · 주제 전환 유형 · 문장 첫머리
+퇴고 1회 상한·의미표지 8종 diff·과잉 편집 30% 가드는 `verify_gates.py`에 있다.
 
 종료 코드: 0 = error 없음(또는 --strict 미지정), 1 = --strict + error, 2 = 입력 오류.
 """
@@ -42,7 +55,7 @@ if str(HERE) not in sys.path:
 import slop_lint_v1 as base  # noqa: E402  (vendored masking/paragraph helpers)
 import flattening_signals as humanize  # noqa: E402  (v1.1.0 humanize additions)
 
-VERSION = "1.1.0"
+VERSION = "1.2.1"
 DEFAULT_RULES = HERE / "rules_kr_en.json"
 SUPPORTED_SUFFIXES = (".md", ".markdown", ".tex", ".txt")
 
@@ -81,6 +94,7 @@ class ModeContext:
         self.severity_overrides: dict[str, str] = dict(cfg.get("severity_overrides", {}))
         self.narration_only = bool(cfg.get("narration_only_flatness", False))
         self.exempt_groups: set[str] = set(cfg.get("exempt_dialogue_groups", []))
+        self.narrative_flattening = bool(cfg.get("narrative_flattening", False))
         self.cfg = cfg
 
     def enabled(self, group: str) -> bool:
@@ -123,6 +137,15 @@ def _is_dialogue_para(p: base.Paragraph) -> bool:
     if not s:
         return False
     return s[0] in "\"“'‘「『『—–" or s.startswith("- ")
+
+
+def _mask_headings(masked: str) -> str:
+    """Blank Markdown ATX / LaTeX section heading lines (position-preserving) for body-only density rules."""
+    def _blank(m: re.Match[str]) -> str:
+        return " " * len(m.group(0))
+
+    out = re.sub(r"(?m)^[ \t]{0,3}#{1,6}[ \t].*$", _blank, masked)
+    return re.sub(r"(?m)^[ \t]*\\(?:sub)*section\*?\{.*$", _blank, out)
 
 
 def _sentence_line(lines: list[str], p: base.Paragraph, offset: int) -> int:
@@ -188,6 +211,8 @@ def lint_text(text: str, mode: str = "paper", rules: dict[str, Any] | None = Non
     masked = base.mask_text(text, suffix)
     if len(masked) != len(text):
         masked = (masked + " " * len(text))[: len(text)]
+    # v1.2.1: quote-stripped view for skip_quotes terms and quote-free density rules.
+    masked_nq = humanize.strip_quoted(masked)
 
     language = base.detect_language(masked)
     if suffix == ".tex":
@@ -233,12 +258,37 @@ def lint_text(text: str, mode: str = "paper", rules: dict[str, Any] | None = Non
             if any(x in allow for x in (key.lower(), label.lower().strip("'\""))):
                 continue
             rx = _rx(term["pattern"], ignorecase=(term.get("lang") == "en"))
-            matches = list(rx.finditer(masked))
+            hay = masked_nq if term.get("skip_quotes") else masked
+            matches = list(rx.finditer(hay))
             if group in ctx.exempt_groups and dialogue_lines:
                 matches = [m for m in matches
-                           if base.offset_to_line(masked, (m.span(1) if m.lastindex else m.span())[0])
+                           if base.offset_to_line(hay, (m.span(1) if m.lastindex else m.span())[0])
                            not in dialogue_lines]
             if not matches:
+                continue
+            # v1.2.1 anchor ①: in paper mode these terms warn only on a dense paragraph (>= N hits),
+            # not on the word-density cap (counter-evidence: human prose uses them more often).
+            para_density = term.get("paper_para_density")
+            if mode == "paper" and para_density:
+                dense: list[tuple[base.Paragraph, int, str]] = []
+                for p in paragraphs:
+                    nq_flat = humanize.strip_quoted(p.mask_flat)
+                    pms = list(rx.finditer(nq_flat))
+                    if len(pms) >= int(para_density):
+                        dense.append((p, len(pms), p.orig_flat[pms[0].start():pms[0].end()].strip()))
+                if dense:
+                    p0, cnt0, q0 = dense[0]
+                    findings.append(_finding(
+                        key, group, "warn", int(term.get("priority", 50)),
+                        f"{label} 문단 밀집 {cnt0}회 (기준 {int(para_density)}회+) — {group}",
+                        term.get("fix", ""), line=p0.line, quote=_shorten(q0, 64),
+                        detail={"paragraph": p0.index, "count": cnt0,
+                                "paragraph_density": int(para_density),
+                                "rationale": term.get("rationale", ""),
+                                "sources": term.get("sources", [])},
+                        category=group))
+                term_hits.append({"key": key, "label": label, "count": len(matches),
+                                  "cap": 0, "exceeded": bool(dense), "lines": []})
                 continue
             free = int(term.get("free", 0))
             per_words = int(term.get("per_words", 0))
@@ -546,6 +596,110 @@ def lint_text(text: str, mode: str = "paper", rules: dict[str, Any] | None = Non
                     quote=hf.get("quote", ""), detail=detail or None))
         metrics["flatness"] = flat_metrics
 
+    # ---------------- v1.2.1 ATLAS §5–§6 rules (warn anchors + shorts/novel profiles) ---
+    v121_cfg = rules.get("v121_rules", {})
+    v121_metrics: dict[str, Any] = {}
+    if v121_cfg:
+        sent_items = [(p, s) for p in paragraphs for s in p.sentences]
+        sent_nq: list[tuple[base.Paragraph, dict[str, Any], str]] = []
+        for p in paragraphs:
+            nq_flat = humanize.strip_quoted(p.mask_flat)
+            for s in p.sentences:
+                sent_nq.append((p, s, nq_flat[s["start"]:s["end"]]))
+        body_mask = _mask_headings(masked_nq)
+
+        def _v121_on(cfg: dict[str, Any]) -> bool:
+            modes = cfg.get("modes")
+            return (not modes) or (mode in modes)
+
+        def _v121_lang(cfg: dict[str, Any]) -> bool:
+            req = cfg.get("language")
+            if req == "ko":
+                return language != "en"
+            if req == "en":
+                return language == "en"
+            return True
+
+        def _line_of(p: base.Paragraph, s: dict[str, Any]) -> int:
+            return _sentence_line(lines, p, s["start"])
+
+        def _add_v121(found: list[dict[str, Any]]) -> None:
+            for hf in found:
+                findings.append(_finding(
+                    hf["rule"], hf.get("group", "v121"), hf.get("severity", "warn"),
+                    int(hf.get("priority", 44)), hf["message"], hf["fix"],
+                    line=hf.get("line"), quote=hf.get("quote", ""),
+                    detail=hf.get("detail"), category=hf.get("group", "v121")))
+
+        _c = v121_cfg.get("ko_em_dash_density", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.em_dash_density(body_mask, text, _c)
+            v121_metrics["ko_em_dash_density"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("ko_long_sentence_deficit", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.long_sentence_deficit(sent_items, _c)
+            v121_metrics["ko_long_sentence_deficit"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("ko_comma_density", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.comma_density(masked_nq, sent_nq, text, _c)
+            v121_metrics["ko_comma_density"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("ko_discourse_opener_tick", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.discourse_opener_ticks(sent_nq, _c, _line_of)
+            v121_metrics["ko_discourse_opener_tick"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("ko_paper_excess_verb", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.paper_excess_verbs(text, masked_nq, _c)
+            v121_metrics["ko_paper_excess_verb"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("en_slop_phrase", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.en_slop_phrases(text, masked_nq, all_words, _c)
+            v121_metrics["en_slop_phrase"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("en_contrastive_struct", {})
+        if _c and _v121_on(_c):
+            m, fnd = humanize.en_contrastive_struct(text, masked_nq, _c)
+            v121_metrics["en_contrastive_struct"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("shorts_same_ending_run", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.shorts_same_ending_run(sent_items, _c, _line_of)
+            v121_metrics["shorts_same_ending_run"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("shorts_spoken_mix", {})
+        if _c and _v121_on(_c) and _v121_lang(_c):
+            m, fnd = humanize.shorts_spoken_mix(sent_items, _c)
+            v121_metrics["shorts_spoken_mix"] = m
+            _add_v121(fnd)
+
+        _c = v121_cfg.get("shorts_abbrev_spelling", {})
+        if _c and _v121_on(_c):
+            m, fnd = humanize.shorts_abbrev_spelling(text, masked, _c)
+            v121_metrics["shorts_abbrev_spelling"] = m
+            _add_v121(fnd)
+
+        if ctx.narrative_flattening and language != "en":
+            rel_paras = [p for p in paragraphs if not _is_dialogue_para(p)]
+            nf = humanize.narrative_flattening(rel_paras, rules, ctx.thr, _line_of)
+            v121_metrics["narrative_flattening"] = nf["metrics"]
+            _add_v121(nf["findings"])
+
+    if v121_metrics:
+        metrics["v121"] = v121_metrics
+
     # ---------------- cut-last-sentence --------------------------------------------
     if ctx.enabled("cut_last_sentence"):
         rx_cl_ko = [(e["name"], _rx(e["pattern"])) for e in rules.get("cut_last_ko", [])]
@@ -819,9 +973,9 @@ def format_report(rep: dict[str, Any], *, max_findings: int | None = None,
 # ---------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="slop_gate.py",
-                                description="한·영 AI 슬롭 0토큰 하드 게이트 (paper|novel|email)")
+                                description="한·영 AI 슬롭 0토큰 하드 게이트 (paper|novel|email|shorts)")
     p.add_argument("files", nargs="+", help="검사할 .md/.tex/.txt 파일")
-    p.add_argument("--mode", choices=["paper", "novel", "email"], default="paper")
+    p.add_argument("--mode", choices=["paper", "novel", "email", "shorts"], default="paper")
     p.add_argument("--rules", metavar="PATH", default=None, help="rules_kr_en.json 경로")
     p.add_argument("--strict", action="store_true", help="error가 있으면 exit 1")
     p.add_argument("--json", metavar="PATH", help="기계용 JSON 리포트 저장 ('-'면 stdout)")

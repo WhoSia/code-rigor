@@ -1,1842 +1,2450 @@
 {
-  "schema_version": 1,
-  "name": "anti-slop rules (KR + EN)",
-  "version": "1.1.0",
-  "about": "논문·소설·메일 겸용 AI 슬롭 하드 게이트 규칙 세트. 모든 항목은 사용자 실제 문체 기준(2026-12-25)과 KSGT humanize 원리(2026-12-27)에 근거한다.",
-  "conventions": {
-    "pattern": "Python re 정규식. 캡처 그룹이 있으면 마지막 캡처 그룹을 위반 문구(quote)로 쓴다. ^는 re.MULTILINE으로 줄 시작에 맞춘다.",
-    "free": "허용 횟수(기본 0). count > free + int(words/per_words) 이면 위반.",
-    "per_words": "추가 허용 1회당 단어 수(0이면 free 초과 즉시 위반).",
-    "severity": "error=게이트 차단(--strict exit 1) / warn=보고만.",
-    "modes": "이 규칙을 적용할 모드 목록(생략 시 paper·novel·email 전부).",
-    "severity_by_mode": "모드별 severity 덮어쓰기.",
-    "groups": {
-      "workspace_terms": "작업장 용어 누출(0건 강제)",
-      "ko_forecast": "예고문 금지",
-      "ko_conclusion_buried": "결론 선제시",
-      "ko_causal_filler": "그래서/때문이다 남발 금지",
-      "ko_translationese": "번역투·어색한 피동 금지",
-      "ko_reference_break": "지시어로만 잇는 끊김 금지",
-      "ko_flatness": "단문 쪼개기·길이 균일·종결 기능 반복·접속 표현 반복·어휘 틱 금지",
-      "ko_contrastive": "A가 아니라 B다 도배 금지",
-      "ko_ai_cliche": "한국어 AI 상투어",
-      "en_cliche": "영문 AI 상투어·과장 수식",
-      "en_email": "메일 상투어",
-      "hedge": "헤지 밀도",
-      "cut_last_sentence": "문단 끝 요약·격언·의의 선언(Cut-Last-Sentence)",
-      "ko_jeok": "~적 남발",
-      "su_can_run": "~할 수 있다 연속"
+ "schema_version": 1,
+ "name": "anti-slop rules (KR + EN)",
+ "version": "1.2.1",
+ "about": "논문·소설·메일·쇼츠 대본 겸용 AI 슬롭 하드 게이트 규칙 세트(v1.2.1). 모든 항목은 사용자 실제 문체 기준(2026-12-25), KSGT humanize 원리(2026-12-27), 그리고 Anti-Slop Reference Atlas 2026-12-30 §5–§6에 근거한다. 근거 URL·출처 요약은 같은 폴더 sources_registry.json에 있다.",
+ "conventions": {
+  "pattern": "Python re 정규식. 캡처 그룹이 있으면 마지막 캡처 그룹을 위반 문구(quote)로 쓴다. ^는 re.MULTILINE으로 줄 시작에 맞춘다.",
+  "free": "허용 횟수(기본 0). count > free + int(words/per_words) 이면 위반.",
+  "per_words": "추가 허용 1회당 단어 수(0이면 free 초과 즉시 위반).",
+  "severity": "error=게이트 차단(--strict exit 1) / warn=보고만.",
+  "modes": "이 규칙을 적용할 모드 목록(생략 시 paper·novel·email·shorts 전부).",
+  "severity_by_mode": "모드별 severity 덮어쓰기.",
+  "groups": {
+   "workspace_terms": "작업장 용어 누출(0건 강제)",
+   "ko_forecast": "예고문 금지",
+   "ko_conclusion_buried": "결론 선제시",
+   "ko_causal_filler": "그래서/때문이다 남발 금지",
+   "ko_translationese": "번역투·어색한 피동 금지",
+   "ko_reference_break": "지시어로만 잇는 끊김 금지",
+   "ko_flatness": "단문 쪼개기·길이 균일·종결 기능 반복·접속 표현 반복·어휘 틱 금지",
+   "ko_contrastive": "A가 아니라 B다 도배 금지",
+   "ko_ai_cliche": "한국어 AI 상투어",
+   "en_cliche": "영문 AI 상투어·과장 수식",
+   "en_email": "메일 상투어",
+   "hedge": "헤지 밀도",
+   "cut_last_sentence": "문단 끝 요약·격언·의의 선언(Cut-Last-Sentence)",
+   "ko_jeok": "~적 남발",
+   "su_can_run": "~할 수 있다 연속",
+   "ko_density": "v1.2.1 밀도 앵커(줄표·긴 문장 결핍·쉼표) — warn 전용, 자동 수정 없음",
+   "ko_discourse": "v1.2.1 담화 표지 틱(문두 그다음·첫 번째는·이유가 여기 있다·편이 낫다·셈이다) — warn 전용",
+   "ko_paper_verb": "v1.2.1 논문 과잉 동사(시사하*·강조하*) — warn 전용, 인용 제외",
+   "en_slop": "v1.2.1 영문 slop 어구·대조 구조 — warn 전용",
+   "shorts_spoken": "v1.2.1 쇼츠·구어 대본(끝말 연속·구어 끝말 혼합·약어 표기) — 초안 프로파일",
+   "narrative_flattening": "v1.2.1 소설 v2 서사 평탄화 지표(정서 극성 폭·주제 전환 유형·문장 첫머리) — warn 전용"
+  },
+  "humanize_additions": "v1.1.0: ko_flatness에 종결 기능 반복(closing_functions_ko), 접속 표현 최소 간격(connectives_ko), 어휘 틱(lexical_tick)을 더했다. 세 지표는 모두 warn 전용이며 한국어 문서에만 적용한다.",
+  "v121_additions": "v1.2.1: ATLAS §5 T1 결정적 규칙 7개(ko_em_dash_density, ko_long_sentence_deficit, ko_comma_density, ko_discourse_opener_tick, ko_paper_excess_verb, en_slop_phrase, en_contrastive_struct), 근거 앵커 3개(ko_trans_through·ko_trans_daehae·ko_ai_sisa·ko_trans_double), --mode shorts 신설, --mode novel v2(서사 평탄화 지표), 그리고 verify_gates.py(퇴고 1회 상한·의미표지 diff 가드). 새 규칙은 모두 warn 전용이며 자동 수정하지 않는다."
+ },
+ "thresholds": {
+  "hedge_warn": 0.2,
+  "hedge_fail": 0.3,
+  "sentence_cv_warn": 0.35,
+  "sentence_cv_fail": 0.25,
+  "min_sentences_for_burstiness": 5,
+  "short_sentence_max_tokens": 8,
+  "short_run_warn": 2,
+  "short_run_fail": 3,
+  "short_share_fail": 0.45,
+  "min_paragraphs_for_flatness": 3,
+  "similar_paragraph_band": 0.2,
+  "similar_run_warn": 3,
+  "similar_run_fail": 4,
+  "paragraph_cv_warn": 0.2,
+  "contrastive_per_paragraph_fail": 1,
+  "contrastive_global_warn_per_para": 0.4,
+  "contrastive_global_fail_per_para": 0.75,
+  "contrastive_global_warn_per_1000w": 3.0,
+  "contrastive_global_fail_per_1000w": 5.0,
+  "cut_last_ratio_warn": 0.15,
+  "cut_last_ratio_fail": 0.35,
+  "ko_jeok_ratio_fail": 0.2,
+  "su_can_run_warn": 2,
+  "su_can_run_fail": 3,
+  "anaphora_max_tokens": 16,
+  "paragraph_end_run_warn": 3,
+  "connective_min_count_warn": 3,
+  "connective_min_gap_sentences_warn": 1,
+  "connective_opening_count_warn": 3,
+  "lexical_tick_min_count_warn": 4,
+  "lexical_tick_per_1000w_warn": 15.0,
+  "lexical_tick_adjacent_pairs_warn": 4,
+  "lexical_tick_window_size": 5,
+  "lexical_tick_window_max_warn": 4,
+  "lexical_tick_top_n": 8
+ },
+ "modes": {
+  "paper": {
+   "_comment": "논문·리포트: 모든 규칙 엄격 적용. 결론 선제시·대조 구문·문장 리듬 모두 차단 대상.",
+   "disabled": [],
+   "severity_overrides": {},
+   "threshold_overrides": {},
+   "narration_only_flatness": false,
+   "exempt_dialogue_groups": []
+  },
+  "novel": {
+   "_comment": "소설: 대화문은 리듬·인과·대조 검사에서 제외하고, 서술문에는 슬롭 규칙을 적용. 헤지·결론선제시는 끈다. v1.2.1: en_slop_phrase·en_contrastive_struct·ko_em_dash_density(warn)와 서사 평탄화 지표를 더한다.",
+   "disabled": [
+    "hedge",
+    "ko_conclusion_buried"
+   ],
+   "severity_overrides": {
+    "ko_causal_filler": "warn",
+    "ko_translationese": "warn",
+    "cut_last_sentence": "warn"
+   },
+   "threshold_overrides": {
+    "sentence_cv_fail": 0.18,
+    "sentence_cv_warn": 0.28,
+    "short_run_warn": 4,
+    "short_run_fail": 5,
+    "short_share_fail": 1.0,
+    "similar_run_warn": 4,
+    "similar_run_fail": 5,
+    "paragraph_cv_warn": 0.12,
+    "min_sentences_for_burstiness": 8
+   },
+   "narration_only_flatness": true,
+   "exempt_dialogue_groups": [
+    "ko_causal_filler",
+    "ko_contrastive",
+    "ko_reference_break"
+   ],
+   "narrative_flattening": true
+  },
+  "email": {
+   "_comment": "메일: 짧은 글의 문장 리듬 규칙은 끄고, 상투어·예고문·결론 선제시는 유지.",
+   "disabled": [
+    "ko_flatness"
+   ],
+   "severity_overrides": {
+    "ko_causal_filler": "warn",
+    "cut_last_sentence": "warn",
+    "hedge": "warn"
+   },
+   "threshold_overrides": {},
+   "narration_only_flatness": false,
+   "exempt_dialogue_groups": []
+  },
+  "shorts": {
+   "_comment": "쇼츠·구어 대본 초안(v1.2.1 신설): 문어체 리듬(ko_flatness)·결론 선제시는 끄고, 같은 끝말 4문장+ 연속·예고문·약어 표기·구어 끝말 혼합(1/4~1/3)·억지 캐주얼을 본다. 근거: SHORTS_V4 v4.8 §5-6/§5-6c/§5-6d, N-46, AU-19.",
+   "disabled": [
+    "ko_flatness",
+    "ko_conclusion_buried"
+   ],
+   "severity_overrides": {
+    "hedge": "warn",
+    "ko_translationese": "warn",
+    "ko_causal_filler": "warn",
+    "cut_last_sentence": "warn"
+   },
+   "threshold_overrides": {},
+   "narration_only_flatness": false,
+   "exempt_dialogue_groups": [
+    "ko_causal_filler",
+    "ko_contrastive",
+    "ko_reference_break"
+   ]
+  }
+ },
+ "terms_ko": [
+  {
+   "key": "ko_forecast_look_hard",
+   "group": "ko_forecast",
+   "label": "예고문(~살펴보자/알아보겠다/짚어보자)",
+   "lang": "ko",
+   "pattern": "(살펴보자|살펴보겠다|살펴보겠습니다|살펴보도록\\s*(?:하자|하겠다|하겠습니다)|알아보자|알아보겠다|알아보겠습니다|알아보도록\\s*(?:하자|하겠다|하겠습니다)|짚어보자|짚어보겠다|짚어보겠습니다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 10,
+   "fix": "예고 문장을 지우고, 그 자리에서 사례·근거가 보여 주는 내용을 바로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ①: 설명을 예고하는 문장 금지. 그 자리에서 내용을 직접 말한다."
+  },
+  {
+   "key": "ko_forecast_direction",
+   "group": "ko_forecast",
+   "label": "예고문(방향이 잡혀/방향성을 제시)",
+   "lang": "ko",
+   "pattern": "(방향(?:이|을|성)?\\s*잡(?:혀|힌다|힐|히고|아)|방향성을\\s*제시(?:한다|하며|하기|하겠다|해)?)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 10,
+   "fix": "설명 방향을 예고하지 말고, 지금 바로 결론·내용을 말하세요.",
+   "rationale": "사용자 문체 규칙 ①의 실제 예시('방향이 잡혀')를 잡는다."
+  },
+  {
+   "key": "ko_forecast_answer_give",
+   "group": "ko_forecast",
+   "label": "예고문(그 답을 사례들이 줘)",
+   "lang": "ko",
+   "pattern": "(?:그\\s*)?답(?:을|은)\\s*[^.!?\\n]{0,15}?(?:사례|예시|자료|데이터|연구)(?:들)?(?:이|가|은|는)\\s*(?:준다|줘|줍니다|알려\\s*준다|보여\\s*준다|제공한다|말해\\s*준다|제시한다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 10,
+   "fix": "설명을 예고하지 말고, 그 자리에서 사례가 보여 주는 내용을 직접 말하세요.",
+   "rationale": "사용자 문체 규칙 ①의 실제 예시('그 답을 사례들이 줘')를 잡는다."
+  },
+  {
+   "key": "ko_forecast_question",
+   "group": "ko_forecast",
+   "label": "예고문(왜 중요한지 살펴보자)",
+   "lang": "ko",
+   "pattern": "(?:왜|어떻게|무엇이|어떤\\s*점이)\\s*[^.!?\\n]{0,30}?(?:중요한지|다를까|일까|될까|인지)[^.!?\\n]{0,15}?(?:살펴보자|살펴본다|알아보자|알아본다|짚어보자|짚어본다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 10,
+   "fix": "예고 문장을 지우고, 그 자리에서 사례·근거가 보여 주는 내용을 바로 쓰세요.",
+   "rationale": "질문형 예고문도 같은 규칙 ①로 잡는다."
+  },
+  {
+   "key": "ko_forecast_meta",
+   "group": "ko_forecast",
+   "label": "메타 예고(이 절에서는 ~살펴본다)",
+   "lang": "ko",
+   "pattern": "(?:이제|다음으로|여기서|아래에서|본\\s*(?:절|장|논문)에서|이\\s*(?:절|장|글)에서는?)\\s*[^.!?\\n]{0,30}?(?:살펴본다|알아본다|짚어본다|다루겠다|다루어\\s*보겠다|논의한다|검토한다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "warn",
+   "priority": 11,
+   "fix": "로드맵 예고는 한 줄로 줄이고, 핵심 주장을 먼저 쓰세요.",
+   "rationale": "학술 로드맵 문장은 경고만 하고 차단하지 않는다(오탐 방지)."
+  },
+  {
+   "key": "ko_trans_by",
+   "group": "ko_translationese",
+   "label": "번역투 피동(~에 의해)",
+   "lang": "ko",
+   "pattern": "((?:에|으로)\\s*의해(?:서)?)(?=\\s*(?:서|되어|된|되는|한다|했다|하여|해|이루어|결정|만들어|제공|지지|평가|사용|측정|규정|수행|발생|생긴|진행|분석|확인|보고))",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "피동 '~에 의해'를 능동으로 바꾸세요(예: 'X가 Y를 측정했다').",
+   "rationale": "사용자 문체 규칙 ②: 번역투/어색한 피동 금지."
+  },
+  {
+   "key": "ko_trans_double",
+   "group": "ko_translationese",
+   "label": "이중 피동(되어진다/지어지다)",
+   "lang": "ko",
+   "pattern": "(되어진다|되어지는|되어졌다|되어지고|되어지며|지어지다|화되어지다|되어지는\\s*것이다|여겨지고\\s*있다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "이중 피동·불필요한 피동을 능동으로 바꾸세요.",
+   "rationale": "사용자 문체 규칙 ②: 어색한 이중 피동. v1.2.1 근거 앵커③: 영한 번역투 유형론(국립국어원 새국어생활, 김순영 2012)의 이중 피동·피동/사동 범주. 번역투는 기능·가독성 연구가 갈리므로(최유숙 2023, 오미형 2015) 일괄 교정이 아니라 명백한 이중 피동만 잡는다.",
+   "sources": [
+    "N-31",
+    "N-32",
+    "N-33"
+   ]
+  },
+  {
+   "key": "ko_trans_hame",
+   "group": "ko_translationese",
+   "label": "번역투(~함에 있어/에 있어서)",
+   "lang": "ko",
+   "pattern": "((?:함|됨)에\\s*있어(?:서)?|에\\s*있어서)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'~할 때', '~에서'처럼 자연스러운 말로 풀어 쓰세요.",
+   "rationale": "'in ~ing' 직역 투구."
+  },
+  {
+   "key": "ko_trans_possible",
+   "group": "ko_translationese",
+   "label": "번역투(하는 것이 가능하다)",
+   "lang": "ko",
+   "pattern": "(하는\\s*것이\\s*가능하다|(?:될|할)\\s*수\\s*있는\\s*것이다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'~할 수 있다'로 간결하게 쓰세요.",
+   "rationale": "'it is possible to' 직역 투구."
+  },
+  {
+   "key": "ko_trans_need",
+   "group": "ko_translationese",
+   "label": "번역투(~를 필요로 한다)",
+   "lang": "ko",
+   "pattern": "((?:을|를)\\s*필요로\\s*한다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'~가 필요하다' 또는 능동 문장으로 바꾸세요.",
+   "rationale": "'requires' 직역 투구."
+  },
+  {
+   "key": "ko_trans_have",
+   "group": "ko_translationese",
+   "label": "번역투(~를 가지고 있다)",
+   "lang": "ko",
+   "pattern": "((?:을|를)\\s*가지고\\s*있다)",
+   "free": 0,
+   "per_words": 600,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'갖는다/있다'로 바꾸세요.",
+   "rationale": "'has' 직역 투구(밀도 상한)."
+  },
+  {
+   "key": "ko_trans_possessive",
+   "group": "ko_translationese",
+   "label": "번역투(그들의/그녀의/그것의)",
+   "lang": "ko",
+   "pattern": "(그들의|그녀의|그것의)",
+   "free": 0,
+   "per_words": 800,
+   "severity": "error",
+   "priority": 30,
+   "fix": "한국어 지시어를 자연스럽게 바꾸거나 주어를 반복하세요.",
+   "rationale": "영어 소유격 직역(밀도 상한)."
+  },
+  {
+   "key": "ko_trans_through",
+   "group": "ko_translationese",
+   "label": "번역투(~를 통해/통한 남발)",
+   "lang": "ko",
+   "pattern": "((?:을|를)\\s*통해(?:서)?|(?:을|를)\\s*통한)",
+   "free": 1,
+   "per_words": 400,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'~로', '~하여' 등 자연스러운 조사로 바꾸세요.",
+   "rationale": "'through' 직역 남발(밀도 상한). v1.2.1 근거 앵커①: ~를 통해는 사람 글이 오히려 2.5–3배 잦다는 반증(im-not-ai 대조, 최유숙 2023, 오미형 2015)이 있어 일괄 금지하지 않는다 — paper 모드에서는 문단 3회+ 밀집만 warn(paper_para_density).",
+   "sources": [
+    "AU-11",
+    "N-31",
+    "N-32",
+    "N-33"
+   ],
+   "paper_para_density": 3
+  },
+  {
+   "key": "ko_trans_daehae",
+   "group": "ko_translationese",
+   "label": "번역투(~에 대해 남발)",
+   "lang": "ko",
+   "pattern": "(에\\s*대(?:해|하여|한))(?=\\s)",
+   "free": 1,
+   "per_words": 300,
+   "severity": "warn",
+   "priority": 31,
+   "fix": "'~에 대해'를 필요한 곳에만 쓰고, '~을'로 간접 목적어를 바로 쓰세요.",
+   "rationale": "'about' 직역 남발(경고만). v1.2.1 근거 앵커①: ~에 대해는 사람 글이 3배 잦다는 반증(im-not-ai 대조, 최유숙 2023, 오미형 2015)이 있어 일괄 금지하지 않는다 — paper 모드에서는 문단 3회+ 밀집만 warn(paper_para_density). 기존 경고는 유지하되 skip_quotes.",
+   "sources": [
+    "AU-11",
+    "N-31",
+    "N-32",
+    "N-33"
+   ],
+   "paper_para_density": 3,
+   "skip_quotes": true
+  },
+  {
+   "key": "ko_trans_ro_inhae",
+   "group": "ko_translationese",
+   "label": "번역투(~로 인해 남발)",
+   "lang": "ko",
+   "pattern": "((?:으로|로)\\s*인해(?:서)?)",
+   "free": 1,
+   "per_words": 600,
+   "severity": "warn",
+   "priority": 31,
+   "fix": "'~여서', '~때문에' 등으로 자연스럽게 풀어 쓰세요.",
+   "rationale": "'due to' 직역 남발(경고만)."
+  },
+  {
+   "key": "ko_trans_hal_su",
+   "group": "ko_translationese",
+   "label": "번역투(~라고 할 수 있다 남발)",
+   "lang": "ko",
+   "pattern": "((?:라고|다고)\\s*(?:할|볼)\\s*수\\s*있(?:다|습니다))",
+   "free": 1,
+   "per_words": 700,
+   "severity": "error",
+   "priority": 30,
+   "fix": "단정할 수 있으면 '~이다'로, 정말 추정이면 '~로 추정된다'로 쓰세요.",
+   "rationale": "'can be said to' 직역 남발."
+  },
+  {
+   "key": "ko_trans_analysis",
+   "group": "ko_translationese",
+   "label": "번역투(분석을 수행하였다)",
+   "lang": "ko",
+   "pattern": "((?:에\\s*대한\\s*)?분석을\\s*수행(?:하였|했|한다|한|하는|하여|해))",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 30,
+   "fix": "'분석을 수행하였다' 대신 '분석했다'로 간결하게 쓰세요.",
+   "rationale": "'conduct an analysis' 직역 투구(slop_lint v1의 금지어 계승)."
+  },
+  {
+   "key": "ko_causal_geuraeseo",
+   "group": "ko_causal_filler",
+   "label": "'그래서' 문장 첫머리 남발",
+   "lang": "ko",
+   "pattern": "(?:^|[.!?。！？]\\s*)(그래서)(?=\\s|,|는|요|도|$)",
+   "free": 0,
+   "per_words": 500,
+   "severity": "error",
+   "priority": 25,
+   "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
+   "rationale": "사용자 문체 규칙 ③: 근거 없는 '그래서' 남발 금지(밀도 상한)."
+  },
+  {
+   "key": "ko_causal_ttaemun",
+   "group": "ko_causal_filler",
+   "label": "'때문이다' 남발",
+   "lang": "ko",
+   "pattern": "((?:기\\s*)?때문(?:이다|이었다|입니다|이지요|이란\\s*말이다))(?=[.!?\\s]|$)",
+   "free": 0,
+   "per_words": 450,
+   "severity": "error",
+   "priority": 25,
+   "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
+   "rationale": "사용자 문체 규칙 ③: 근거 없는 '때문이다' 남발 금지(밀도 상한)."
+  },
+  {
+   "key": "ko_causal_geureotgi",
+   "group": "ko_causal_filler",
+   "label": "인과 접속 상투구(그렇기 때문에/이런 이유로)",
+   "lang": "ko",
+   "pattern": "(그렇기\\s*때문에|이\\s*때문에|이런\\s*이유로|이러한\\s*이유로|그런\\s*이유로)",
+   "free": 0,
+   "per_words": 800,
+   "severity": "error",
+   "priority": 25,
+   "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
+   "rationale": "규칙 ③ 보강."
+  },
+  {
+   "key": "ko_causal_ttaraeseo",
+   "group": "ko_causal_filler",
+   "label": "'따라서/그러므로' 문장 첫머리 남발",
+   "lang": "ko",
+   "pattern": "(?:^|[.!?。！？]\\s*)(따라서|그러므로|그런\\s*점에서)(?=\\s|,)",
+   "free": 1,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 26,
+   "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
+   "rationale": "규칙 ③ 보강(경고만)."
+  },
+  {
+   "key": "ko_ai_haekksim",
+   "group": "ko_ai_cliche",
+   "label": "핵심은",
+   "lang": "ko",
+   "pattern": "핵심(?:은|이란|은\\s*바로)",
+   "free": 0,
+   "per_words": 800,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_bonjil",
+   "group": "ko_ai_cliche",
+   "label": "본질적으로",
+   "lang": "ko",
+   "pattern": "본질적으로|본질적(?:인\\s*것은|으로)",
+   "free": 0,
+   "per_words": 1000,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_jumok",
+   "group": "ko_ai_cliche",
+   "label": "주목할 만하다",
+   "lang": "ko",
+   "pattern": "주목할\\s*만(?:하다|합니다|한|하며|하다는)|주목할만(?:하다|한)",
+   "free": 0,
+   "per_words": 1000,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_sisa",
+   "group": "ko_ai_cliche",
+   "label": "시사한다/시사하는 바",
+   "lang": "ko",
+   "pattern": "시사(?:한다|하는\\s*바|하는\\s*점|한다는\\s*점|함을)",
+   "free": 0,
+   "per_words": 700,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지. v1.2.1 근거 앵커②: KCI 한국어 초록 398,296편에서 시사하다가 2026년 초록의 21.4%(기대 5.3%)까지 상승(Aron Lee 2026, arXiv:2609.07447)했고, 2004–2024 KCI 영·한 초록 약 880,000편에서도 중요한·이러한·시사한다·강조한다의 증가가 확인됐다(구슬·김가연·김병준 2026). 인용문(따옴표 안)은 제외(skip_quotes).",
+   "sources": [
+    "N-10",
+    "N-34",
+    "N-05"
+   ],
+   "skip_quotes": true
+  },
+  {
+   "key": "ko_ai_hanpyeon",
+   "group": "ko_ai_cliche",
+   "label": "한편",
+   "lang": "ko",
+   "pattern": "(?:^|[.!?。！？]\\s*)(한편)(?=\\s|,|으로|은|는)",
+   "free": 0,
+   "per_words": 700,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_deo_naaga",
+   "group": "ko_ai_cliche",
+   "label": "더 나아가",
+   "lang": "ko",
+   "pattern": "더\\s*나아가",
+   "free": 0,
+   "per_words": 900,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_gyeollonjeok",
+   "group": "ko_ai_cliche",
+   "label": "결론적으로",
+   "lang": "ko",
+   "pattern": "결론적으로",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_yoyak",
+   "group": "ko_ai_cliche",
+   "label": "요약하자면/요약하면",
+   "lang": "ko",
+   "pattern": "요약하자면|요약하면",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_paradigm",
+   "group": "ko_ai_cliche",
+   "label": "패러다임",
+   "lang": "ko",
+   "pattern": "패러다임",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_dagak",
+   "group": "ko_ai_cliche",
+   "label": "다각도로/다각적",
+   "lang": "ko",
+   "pattern": "다각도(?:로|의|에서)?|다각적(?:으로|인)",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_dayang_myeon",
+   "group": "ko_ai_cliche",
+   "label": "다양한 측면",
+   "lang": "ko",
+   "pattern": "다양한\\s*측면",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_jidae",
+   "group": "ko_ai_cliche",
+   "label": "지대한 영향",
+   "lang": "ko",
+   "pattern": "지대한\\s*(?:영향|기여)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_hyeoksin",
+   "group": "ko_ai_cliche",
+   "label": "혁신적인",
+   "lang": "ko",
+   "pattern": "혁신적(?:인|으로)",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_hwoggi",
+   "group": "ko_ai_cliche",
+   "label": "획기적인",
+   "lang": "ko",
+   "pattern": "획기적(?:인|으로)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_gwalmok",
+   "group": "ko_ai_cliche",
+   "label": "괄목할 만한",
+   "lang": "ko",
+   "pattern": "괄목할\\s*만한|괄목할\\s*만하다",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_nollab",
+   "group": "ko_ai_cliche",
+   "label": "놀라운 성과",
+   "lang": "ko",
+   "pattern": "놀라운\\s*(?:성과|결과|발전|속도|효과|변화)|놀랍게도",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_ganeungseong",
+   "group": "ko_ai_cliche",
+   "label": "가능성을 열어",
+   "lang": "ko",
+   "pattern": "가능성을\\s*(?:열어|열고|활짝)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_todae",
+   "group": "ko_ai_cliche",
+   "label": "토대를 마련",
+   "lang": "ko",
+   "pattern": "(?:토대|초석|기반)을?\\s*(?:마련|다지|제공)",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_jipyeong",
+   "group": "ko_ai_cliche",
+   "label": "새로운 지평",
+   "lang": "ko",
+   "pattern": "새로운\\s*지평",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_eopseo",
+   "group": "ko_ai_cliche",
+   "label": "없어서는 안 될",
+   "lang": "ko",
+   "pattern": "없어서는\\s*안\\s*될",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_jungyoseong",
+   "group": "ko_ai_cliche",
+   "label": "중요성 강조/대두",
+   "lang": "ko",
+   "pattern": "중요성이\\s*(?:강조|대두|부각)|필요성이\\s*(?:대두|제기)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_jisok",
+   "group": "ko_ai_cliche",
+   "label": "지속적인 노력",
+   "lang": "ko",
+   "pattern": "지속적인\\s*노력|지속적(?:인|으로)\\s*(?:연구|투자)가\\s*필요",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_geupsok",
+   "group": "ko_ai_cliche",
+   "label": "급속한 발전",
+   "lang": "ko",
+   "pattern": "급속(?:히|한)\\s*(?:발전|성장|변화)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_yugijeok",
+   "group": "ko_ai_cliche",
+   "label": "유기적으로",
+   "lang": "ko",
+   "pattern": "유기적(?:으로|인)",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_synergy",
+   "group": "ko_ai_cliche",
+   "label": "시너지",
+   "lang": "ko",
+   "pattern": "시너지(?:를|효과|를\\s*창출)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_maeu_jungyo",
+   "group": "ko_ai_cliche",
+   "label": "매우 중요한",
+   "lang": "ko",
+   "pattern": "(?:매우|대단히|극히)\\s*중요한",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 45,
+   "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_chegye",
+   "group": "ko_ai_cliche",
+   "label": "심층적으로/면밀히/체계적으로/종합적으로",
+   "lang": "ko",
+   "pattern": "(심층적으로|면밀히|체계적으로|종합적으로)",
+   "free": 1,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 45,
+   "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_hyogwa",
+   "group": "ko_ai_cliche",
+   "label": "효과적/효율적",
+   "lang": "ko",
+   "pattern": "효과적(?:으로|인)|효율적(?:으로|인)",
+   "free": 1,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 45,
+   "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_maeu",
+   "group": "ko_ai_cliche",
+   "label": "매우",
+   "lang": "ko",
+   "pattern": "매우",
+   "free": 2,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 45,
+   "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_pokneolb",
+   "group": "ko_ai_cliche",
+   "label": "폭넓은",
+   "lang": "ko",
+   "pattern": "폭넓은",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "warn",
+   "priority": 45,
+   "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ai_dayanghan",
+   "group": "ko_ai_cliche",
+   "label": "다양한",
+   "lang": "ko",
+   "pattern": "다양한",
+   "free": 1,
+   "per_words": 400,
+   "severity": "warn",
+   "priority": 45,
+   "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
+   "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
+  },
+  {
+   "key": "ko_ws_gate",
+   "group": "workspace_terms",
+   "label": "gate",
+   "lang": "ko",
+   "pattern": "\\bgate\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_receipt",
+   "group": "workspace_terms",
+   "label": "receipt",
+   "lang": "ko",
+   "pattern": "\\breceipts?\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_ledger",
+   "group": "workspace_terms",
+   "label": "ledger",
+   "lang": "ko",
+   "pattern": "\\bledgers?\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_hold",
+   "group": "workspace_terms",
+   "label": "HOLD",
+   "lang": "ko",
+   "pattern": "\\bHOLD\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_pass",
+   "group": "workspace_terms",
+   "label": "PASS",
+   "lang": "ko",
+   "pattern": "\\bPASS\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_fail",
+   "group": "workspace_terms",
+   "label": "FAIL",
+   "lang": "ko",
+   "pattern": "\\bFAIL\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_canonical",
+   "group": "workspace_terms",
+   "label": "canonical",
+   "lang": "ko",
+   "pattern": "\\bcanonical\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_wonjang",
+   "group": "workspace_terms",
+   "label": "원장",
+   "lang": "ko",
+   "pattern": "원장",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_geiteu",
+   "group": "workspace_terms",
+   "label": "게이트",
+   "lang": "ko",
+   "pattern": "게이트",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_yeongsujeung",
+   "group": "workspace_terms",
+   "label": "영수증",
+   "lang": "ko",
+   "pattern": "영수증",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_ws_panjeong",
+   "group": "workspace_terms",
+   "label": "판정",
+   "lang": "ko",
+   "pattern": "판정",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 5,
+   "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
+   "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
+  },
+  {
+   "key": "ko_email_opener",
+   "group": "en_email",
+   "label": "메일 도입 상투어(바쁘신 중에)",
+   "lang": "ko",
+   "pattern": "(바쁘신\\s*(?:중에|와중에)\\s*(?:번거롭게|시간\\s*내어|연락\\s*주셔서|귀중한\\s*시간을))",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 16,
+   "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
+   "rationale": "메일 도입부 상투어를 첫 문단의 용건으로 대체.",
+   "modes": [
+    "email"
+   ]
+  },
+  {
+   "key": "shorts_forecast_preview",
+   "group": "ko_forecast",
+   "label": "예고문(~에 대해 말씀드리겠습니다)",
+   "lang": "ko",
+   "pattern": "(?:에\\s*대해\\s*)?(?:말씀\\s*드리겠습니다|말씀\\s*드리겠어요|말씀\\s*드릴게요|이야기해\\s*보겠습니다|다뤄\\s*보겠습니다|소개해\\s*드리겠습니다|짚어\\s*드리겠습니다)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 10,
+   "modes": [
+    "shorts"
+   ],
+   "fix": "예고 문장을 지우고, 바로 첫 사실·수치·장면부터 말하세요.",
+   "rationale": "SHORTS_V4 v4.8 §5-6·§5-6c 예고문 금지, N-46(careless speech: text-read-aloud tone), AU-08.",
+   "sources": [
+    "N-46",
+    "AU-08"
+   ],
+   "source_urls": [
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  }
+ ],
+ "terms_en": [
+  {
+   "key": "en_delve",
+   "group": "en_cliche",
+   "label": "delve",
+   "lang": "en",
+   "pattern": "\\bdelv(?:e|es|ed|ing)\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(delve)."
+  },
+  {
+   "key": "en_meticulous",
+   "group": "en_cliche",
+   "label": "meticulous",
+   "lang": "en",
+   "pattern": "\\bmeticulous(?:ly)?\\b",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(meticulous)."
+  },
+  {
+   "key": "en_comprehensive",
+   "group": "en_cliche",
+   "label": "comprehensive",
+   "lang": "en",
+   "pattern": "\\bcomprehensive(?:ly)?\\b",
+   "free": 1,
+   "per_words": 1200,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(comprehensive, 밀도 상한)."
+  },
+  {
+   "key": "en_landscape",
+   "group": "en_cliche",
+   "label": "landscape",
+   "lang": "en",
+   "pattern": "\\blandscape\\b",
+   "free": 0,
+   "per_words": 1200,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(landscape)."
+  },
+  {
+   "key": "en_underscore",
+   "group": "en_cliche",
+   "label": "underscore",
+   "lang": "en",
+   "pattern": "\\bunderscor(?:e|es|ed|ing)\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(underscore)."
+  },
+  {
+   "key": "en_pivotal",
+   "group": "en_cliche",
+   "label": "pivotal",
+   "lang": "en",
+   "pattern": "\\bpivotal\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(pivotal)."
+  },
+  {
+   "key": "en_tapestry",
+   "group": "en_cliche",
+   "label": "tapestry",
+   "lang": "en",
+   "pattern": "\\btapestr(?:y|ies)\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_multifaceted",
+   "group": "en_cliche",
+   "label": "multifaceted",
+   "lang": "en",
+   "pattern": "\\bmultifaceted\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_worth_noting",
+   "group": "en_cliche",
+   "label": "It is worth noting",
+   "lang": "en",
+   "pattern": "(\\b(?:it\\s+is|it's)\\s+worth\\s+noting\\b|\\bit\\s+is\\s+important\\s+to\\s+note\\b|\\bit\\s+should\\s+be\\s+noted\\s+that\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(It is worth noting)."
+  },
+  {
+   "key": "en_notably",
+   "group": "en_cliche",
+   "label": "notably",
+   "lang": "en",
+   "pattern": "\\bnotably\\b",
+   "free": 0,
+   "per_words": 1000,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_in_conclusion",
+   "group": "en_cliche",
+   "label": "In conclusion / In summary",
+   "lang": "en",
+   "pattern": "(\\bin\\s+conclusion\\b|\\bin\\s+summary\\b|\\bto\\s+summarize\\b|\\ball\\s+in\\s+all\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(In conclusion)."
+  },
+  {
+   "key": "en_furthermore",
+   "group": "en_cliche",
+   "label": "Furthermore/Moreover 도배",
+   "lang": "en",
+   "pattern": "\\b(?:furthermore|moreover)\\b",
+   "free": 1,
+   "per_words": 600,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(Furthermore/Moreover 도배, 밀도 상한)."
+  },
+  {
+   "key": "en_not_only_but_also",
+   "group": "en_cliche",
+   "label": "not only ... but also",
+   "lang": "en",
+   "pattern": "(\\bnot\\s+only\\b[^.!?\\n]{1,80}?\\bbut\\s+(?:also|too)\\b)",
+   "free": 0,
+   "per_words": 1500,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "사용자 영문 금지 목록(not only... but also)."
+  },
+  {
+   "key": "en_shed_light",
+   "group": "en_cliche",
+   "label": "shed light on",
+   "lang": "en",
+   "pattern": "(\\bshed(?:s|ding)?\\s+light\\s+on\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_plays_role",
+   "group": "en_cliche",
+   "label": "plays a crucial/pivotal/vital/key role",
+   "lang": "en",
+   "pattern": "(\\bplays?\\s+a\\s+(?:crucial|pivotal|vital|key)\\s+role\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_testament",
+   "group": "en_cliche",
+   "label": "a testament to",
+   "lang": "en",
+   "pattern": "(\\ba\\s+testament\\s+to\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_ever",
+   "group": "en_cliche",
+   "label": "ever-evolving/changing",
+   "lang": "en",
+   "pattern": "(\\bever[- ](?:evolving|changing|growing)\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_todays",
+   "group": "en_cliche",
+   "label": "in today's world/landscape/era",
+   "lang": "en",
+   "pattern": "(\\bin\\s+today'?s\\s+(?:world|landscape|era)\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_hype_hard",
+   "group": "en_cliche",
+   "label": "과장 수식(groundbreaking/revolutionary/game-changer...)",
+   "lang": "en",
+   "pattern": "(\\b(?:groundbreaking|ground-breaking|revolutionary|revolutioniz(?:e|es|ed|ing)|game[- ]chang(?:er|ing)|paradigm\\s+shift|unprecedented|transformative|cutting[- ]edge|world[- ]class|seamless)\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
+   "rationale": "사용자 영문 금지 목록(과장 수식)."
+  },
+  {
+   "key": "en_remarkable",
+   "group": "en_cliche",
+   "label": "과장 수식(remarkable/dramatically...)",
+   "lang": "en",
+   "pattern": "(\\b(?:remarkable|remarkably|dramatically|tremendously|extraordinarily)\\b)",
+   "free": 1,
+   "per_words": 1200,
+   "severity": "error",
+   "priority": 50,
+   "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
+   "rationale": "사용자 영문 금지 목록(remarkable 등 과장 수식)."
+  },
+  {
+   "key": "en_dive_into",
+   "group": "en_cliche",
+   "label": "dive into",
+   "lang": "en",
+   "pattern": "(\\bdive\\s+into\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_realm",
+   "group": "en_cliche",
+   "label": "in the realm of",
+   "lang": "en",
+   "pattern": "(\\bin\\s+the\\s+realm\\s+of\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_navigate",
+   "group": "en_cliche",
+   "label": "navigate the landscape/complexities",
+   "lang": "en",
+   "pattern": "(\\bnavigate\\s+(?:the\\s+)?(?:landscape|complexities|challenges|intricacies)\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "전형적 AI 상투어."
+  },
+  {
+   "key": "en_serves_as",
+   "group": "en_cliche",
+   "label": "serves/stands as a",
+   "lang": "en",
+   "pattern": "(\\b(?:serves?|stands?)\\s+as\\s+a\\b)",
+   "free": 1,
+   "per_words": 1200,
+   "severity": "warn",
+   "priority": 51,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "상투적 계사 구문(경고)."
+  },
+  {
+   "key": "en_wide_range",
+   "group": "en_cliche",
+   "label": "a wide range of",
+   "lang": "en",
+   "pattern": "(\\ba\\s+wide\\s+range\\s+of\\b)",
+   "free": 1,
+   "per_words": 800,
+   "severity": "warn",
+   "priority": 51,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "상투적 수량 표현(경고)."
+  },
+  {
+   "key": "en_robust",
+   "group": "en_cliche",
+   "label": "robust",
+   "lang": "en",
+   "pattern": "\\brobust\\b",
+   "free": 1,
+   "per_words": 800,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "과다 사용 시 차단(기술 용어로 1회 허용)."
+  },
+  {
+   "key": "en_crucial",
+   "group": "en_cliche",
+   "label": "crucial",
+   "lang": "en",
+   "pattern": "\\bcrucial\\b",
+   "free": 1,
+   "per_words": 1000,
+   "severity": "error",
+   "priority": 50,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "과다 사용 시 차단."
+  },
+  {
+   "key": "en_overall",
+   "group": "en_cliche",
+   "label": "overall",
+   "lang": "en",
+   "pattern": "\\boverall\\b",
+   "free": 1,
+   "per_words": 1000,
+   "severity": "warn",
+   "priority": 51,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "과다 사용 경고."
+  },
+  {
+   "key": "en_very",
+   "group": "en_cliche",
+   "label": "very",
+   "lang": "en",
+   "pattern": "\\bvery\\b",
+   "free": 2,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 51,
+   "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
+   "rationale": "강조 부사 남발 경고."
+  },
+  {
+   "key": "en_email_hope_well",
+   "group": "en_cliche",
+   "label": "I hope this finds you well",
+   "lang": "en",
+   "pattern": "(\\bI\\s+hope\\s+this\\s+(?:email\\s+|message\\s+)?finds\\s+you\\s+well\\b|\\bI\\s+hope\\s+you(?:'re|\\s+are)\\s+(?:doing\\s+)?well\\b|\\bHope\\s+(?:this\\s+(?:email\\s+|message\\s+)?)?finds\\s+you\\s+well\\b|\\bHope\\s+you(?:'re|\\s+are)\\s+(?:doing\\s+)?well\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 15,
+   "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
+   "rationale": "사용자 영문 금지 목록(메일 도입 상투어)."
+  },
+  {
+   "key": "en_email_hesitate",
+   "group": "en_email",
+   "label": "please don't hesitate to reach out",
+   "lang": "en",
+   "pattern": "(\\b(?:please\\s+)?(?:do\\s+not|don'?t)\\s+hesitate\\s+to\\s+(?:reach\\s+out|contact|ask)\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 16,
+   "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
+   "rationale": "메일 상투어.",
+   "modes": [
+    "email"
+   ]
+  },
+  {
+   "key": "en_email_earliest",
+   "group": "en_email",
+   "label": "at your earliest convenience",
+   "lang": "en",
+   "pattern": "(\\bat\\s+your\\s+earliest\\s+convenience\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 16,
+   "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
+   "rationale": "메일 상투어.",
+   "modes": [
+    "email"
+   ]
+  },
+  {
+   "key": "en_email_reach_out",
+   "group": "en_email",
+   "label": "I wanted to reach out / touch base / circle back",
+   "lang": "en",
+   "pattern": "(\\bI\\s+wanted\\s+to\\s+reach\\s+out\\b|\\bjust\\s+(?:wanted\\s+to\\s+)?(?:check\\s+in|follow(?:ing)?\\s+up)\\b|\\btouch\\s+base\\b|\\bcircle\\s+back\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 16,
+   "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
+   "rationale": "메일 상투어.",
+   "modes": [
+    "email"
+   ]
+  },
+  {
+   "key": "en_reach_out",
+   "group": "en_cliche",
+   "label": "reach out (남발)",
+   "lang": "en",
+   "pattern": "(\\breach\\s+out\\b)",
+   "free": 0,
+   "per_words": 500,
+   "severity": "warn",
+   "priority": 52,
+   "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "'reach out' 남발 경고."
+  },
+  {
+   "key": "shorts_amazing",
+   "group": "en_cliche",
+   "label": "amazing (쇼츠 금지어)",
+   "lang": "en",
+   "pattern": "\\bamazing(?:ly)?\\b",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "modes": [
+    "shorts"
+   ],
+   "fix": "amazing을 지우고 구체적 사실·수치로 바꾸세요.",
+   "rationale": "N-46: 쇼츠 slop 대본의 스크립트 단어 amazing·crucial·delve.",
+   "sources": [
+    "N-46"
+   ],
+   "source_urls": [
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  },
+  {
+   "key": "shorts_forced_casual",
+   "group": "shorts_spoken",
+   "label": "억지 캐주얼(pretty cool, huh?)",
+   "lang": "en",
+   "pattern": "(\\bpretty\\s+cool,\\s*huh\\b|\\byou\\s+won'?t\\s+believe\\b|\\blet'?s\\s+dive\\s+(?:right\\s+)?in\\b)",
+   "free": 0,
+   "per_words": 0,
+   "severity": "error",
+   "priority": 50,
+   "modes": [
+    "shorts"
+   ],
+   "fix": "억지 캐주얼 문구를 지우고 바로 내용을 말하세요.",
+   "rationale": "N-46: 강제 캐주얼(forced casualness, 'pretty cool, huh?').",
+   "sources": [
+    "N-46"
+   ],
+   "source_urls": [
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  }
+ ],
+ "contrastive_ko": [
+  "(?<!뿐만\\s)(?<!뿐)아니라",
+  "아닌\\s+[^.!?。\\n]{1,25}?(?:이다|이었다|였다)",
+  "(?:이|가)\\s*아니고",
+  "(?:이|가)\\s*아닌\\s+[가-힣A-Za-z0-9]{1,12}(?:이다|이었다|였다)"
+ ],
+ "contrastive_en": [
+  "\\bnot\\b[^.!?;:\\n]{1,70}?\\bbut\\b",
+  "\\b(?:is|are|was|were|does|do|did)\\s+not\\s+[^.!?;\\n]{1,50}?[;,]\\s+(?:but|rather)\\b",
+  ",\\s+not\\s+(?:a|an|the|just|only|merely)?\\s*[A-Za-z]",
+  "\\bnot\\s+only\\b[^.!?\\n]{1,80}?\\bbut\\s+(?:also|too)\\b"
+ ],
+ "contrastive_neutral_ko": [
+  "뿐만 아니라",
+  "뿐만아니라"
+ ],
+ "cut_last_ko": [
+  {
+   "name": "summary_connector",
+   "pattern": "^(?:따라서|그러므로|그런\\s*점에서|이로써|종합하면|요약하면|결론적으로|정리하면|결국|전체적으로|이처럼|이와\\s*같이)"
+  },
+  {
+   "name": "this_implies",
+   "pattern": "^(?:이는|이러한|이것은|이\\s*결과는)\\s*[^.!?。]{0,70}(?:시사한다|의미한다|함축한다|시사하는|보여\\s*준다|보여준다|알\\s*수\\s*있다|뜻한다)"
+  },
+  {
+   "name": "future_work",
+   "pattern": "(?:앞으로|향후|추후)\\s*(?:의)?\\s*(?:연구|과제|작업|보완)|(?:추가\\s*연구|후속\\s*연구)(?:가|는)?\\s*(?:필요|요구|있어야)"
+  },
+  {
+   "name": "remains_limitation",
+   "pattern": "(?:한계|과제|숙제)로\\s*남는다"
+  },
+  {
+   "name": "importance_claim",
+   "pattern": "(?:중요성을|가치를|의의를)\\s*(?:강조|시사|보여|확인)|\\S+할\\s*필요가\\s*있다\\.?$"
+  },
+  {
+   "name": "useful_promise",
+   "pattern": "(?:기대할\\s*수\\s*있다|유용할\\s*(?:것으로\\s*보인다|수\\s*있다)|의의가\\s*있다|시사하는\\s*바가\\s*크다)"
+  },
+  {
+   "name": "caveat_however",
+   "pattern": "^(?:그러나|하지만|다만),?\\s*(?:추가|후속|향후|더\\s*많은)"
+  }
+ ],
+ "cut_last_en": [
+  {
+   "name": "summary_connector",
+   "pattern": "^(?:therefore|thus|hence|in summary|overall|taken together|in conclusion|collectively|ultimately|in short|in brief)\\b"
+  },
+  {
+   "name": "significance_claim",
+   "pattern": "\\b(?:highlights?|underscores?|emphasizes?|demonstrates?|shows?|reveals?)\\s+(?:the\\s+)?(?:importance|significance|potential|value|need)\\b"
+  },
+  {
+   "name": "this_shows",
+   "pattern": "^(?:this|these|it)\\b[^.]{0,70}\\b(?:highlights?|underscores?|emphasizes?|suggests?|demonstrates?|shows?)\\b"
+  },
+  {
+   "name": "future_work",
+   "pattern": "\\bfuture\\s+(?:work|research|studies|efforts)\\b|\\bfurther\\s+(?:work|research|study)\\s+(?:should|is\\s+needed|will)\\b"
+  },
+  {
+   "name": "open_question",
+   "pattern": "\\b(?:remains?|leaves?)\\s+(?:an?\\s+)?(?:open|important|unanswered)\\s+(?:question|issue|direction|problem)\\b"
+  },
+  {
+   "name": "paves_the_way",
+   "pattern": "\\bpaves?\\s+the\\s+way\\b"
+  },
+  {
+   "name": "useful_promise",
+   "pattern": "\\b(?:may|can|could)\\s+(?:serve|offer|provide)\\s+(?:a\\s+)?(?:useful|valuable|promising|new)\\b"
+  }
+ ],
+ "closing_functions_ko": [
+  {
+   "name": "QUESTION",
+   "pattern": "\\?\\s*[\"\\'”’)\\]]*$"
+  },
+  {
+   "name": "ACTION",
+   "pattern": "(?:하시기\\s*바랍니다|하십시오|하세요|해\\s*주(?:세요|시기)|확인하(?:시|세|기|세요)|신청하(?:시|세|기|세요)|참관하|제출하|문의하|방문하|살펴보(?:시|세|기)|기억하|해야\\s*(?:합니다|한다)|필요가\\s*있다)"
+  },
+  {
+   "name": "LIMITATION",
+   "pattern": "(?:할\\s*수(?:는|도)?\\s*없|수(?:는|도)?\\s*없(?:습니다|다)|될\\s*수\\s*있(?:습니다|다)|과도한\\s*단순화|근거가\\s*부족|한계(?:가|를|로)|유보|미정|아직\\s*(?:확정|정해|알려)|알려지지\\s*않|확인되지\\s*않|불확실|단정하(?:기|지)|해석에\\s*주의|주의가\\s*필요)"
+  },
+  {
+   "name": "TRANSITION",
+   "pattern": "(?:앞으로|향후|추후|다음\\s*(?:해|단계|절|주)|이어질\\s*(?:계획|것)|계획이(?:다|습니다)|예정|전환(?:되|됩|이다)|기대(?:할|되|됩)|뒤를\\s*잇)"
+  },
+  {
+   "name": "SUMMARY",
+   "pattern": "(?:^|,\\s*)(?:따라서|그러므로|종합하면|요약하면|결론적으로|이처럼|이와\\s*같이|결국|전체적으로)|(?:시사한다|의미한다|뜻한다)"
+  },
+  {
+   "name": "INTERPRETATION",
+   "pattern": "(?:기인|때문이(?:다|었)|뿐이(?:다|었다|었을)|순간이(?:다|었다|었을)|의의|가치가|의미가|보여\\s*준다|보여준다|해석(?:되|됩)|판단(?:되|됩))"
+  },
+  {
+   "name": "RESULT",
+   "pattern": "(?:관찰|확인|기록|측정|제공|진행)(?:되었습니다|되었다|됐습니다|됐다|됩니다|된다)[.!?。]?$|나타났(?:다|습니다)[.!?。]?$|나타나(?:다|습니다)[.!?。]?$|열립니다?[.!?。]?$|있었다[.!?。]?$"
+  }
+ ],
+ "connectives_ko": [
+  {
+   "key": "그러나",
+   "label": "그러나/하지만",
+   "pattern": "^(?:그러나|하지만)"
+  },
+  {
+   "key": "그런데",
+   "label": "그런데",
+   "pattern": "^그런데"
+  },
+  {
+   "key": "따라서",
+   "label": "따라서/그러므로",
+   "pattern": "^(?:따라서|그러므로)"
+  },
+  {
+   "key": "또한",
+   "label": "또한",
+   "pattern": "^또한"
+  },
+  {
+   "key": "그리고",
+   "label": "그리고",
+   "pattern": "^그리고"
+  },
+  {
+   "key": "반면",
+   "label": "반면",
+   "pattern": "^반면(?:에|해서|하여)?"
+  },
+  {
+   "key": "한편",
+   "label": "한편",
+   "pattern": "^한편"
+  },
+  {
+   "key": "즉",
+   "label": "즉",
+   "pattern": "^즉(?=[\\s,])"
+  },
+  {
+   "key": "특히",
+   "label": "특히",
+   "pattern": "^특히"
+  },
+  {
+   "key": "결국",
+   "label": "결국",
+   "pattern": "^결국"
+  },
+  {
+   "key": "나아가",
+   "label": "나아가/더욱이/게다가/아울러",
+   "pattern": "^(?:나아가|더욱이|게다가|아울러)"
+  },
+  {
+   "key": "예컨대",
+   "label": "예컨대",
+   "pattern": "^예컨대"
+  },
+  {
+   "key": "이처럼",
+   "label": "이처럼/이와 같이",
+   "pattern": "^(?:이처럼|이와\\s*같이)"
+  },
+  {
+   "key": "그래서",
+   "label": "그래서",
+   "pattern": "^그래서"
+  },
+  {
+   "key": "먼저",
+   "label": "먼저/우선",
+   "pattern": "^(?:먼저|우선)"
+  },
+  {
+   "key": "다음으로",
+   "label": "다음으로/이어서",
+   "pattern": "^(?:다음으로|이어서)"
+  },
+  {
+   "key": "무엇보다",
+   "label": "무엇보다",
+   "pattern": "^무엇보다"
+  },
+  {
+   "key": "마지막으로",
+   "label": "마지막으로",
+   "pattern": "^마지막으로"
+  }
+ ],
+ "lexical_tick": {
+  "min_length_ko": 2,
+  "min_length_en": 4,
+  "particle_pattern": "(?:에서도|에서|에게|으로|에는|에도|까지|부터|보다|처럼|하고|이나|라도|은|는|이|가|을|를|에|로|와|과|도|만|의)$",
+  "stopwords": [
+   "그리고",
+   "그러나",
+   "하지만",
+   "따라서",
+   "그러므로",
+   "또한",
+   "그런데",
+   "반면",
+   "한편",
+   "특히",
+   "결국",
+   "이것",
+   "그것",
+   "저것",
+   "여기",
+   "거기",
+   "우리",
+   "우리들",
+   "자신",
+   "자신들",
+   "모두",
+   "각각",
+   "대부분",
+   "위한",
+   "대한",
+   "통해",
+   "따라",
+   "경우",
+   "때문",
+   "것들",
+   "등등",
+   "있다",
+   "없다",
+   "한다",
+   "된다",
+   "이다",
+   "아니다",
+   "같다",
+   "보다",
+   "위해",
+   "대해",
+   "관해",
+   "및",
+   "또는",
+   "등",
+   "이",
+   "그",
+   "저",
+   "것",
+   "수",
+   "때",
+   "곳",
+   "점",
+   "바",
+   "데",
+   "줄",
+   "듯",
+   "채",
+   "뿐",
+   "만큼",
+   "동안",
+   "사이",
+   "앞",
+   "뒤",
+   "위",
+   "아래",
+   "안",
+   "밖",
+   "어디",
+   "누구",
+   "무엇",
+   "어떤",
+   "무슨",
+   "어느",
+   "있고",
+   "하고",
+   "하는",
+   "되는",
+   "이는",
+   "그런",
+   "이러한",
+   "있습니다",
+   "없습니다",
+   "합니다",
+   "됩니다",
+   "입니다",
+   "이었다",
+   "있었다",
+   "했다",
+   "이지만",
+   "그래서",
+   "이런",
+   "저런",
+   "그렇다",
+   "그때",
+   "어느새",
+   "아직",
+   "이제",
+   "다시",
+   "한번",
+   "서로",
+   "모든",
+   "어떻게",
+   "왜냐하면",
+   "the",
+   "and",
+   "that",
+   "with",
+   "this",
+   "from",
+   "have",
+   "were",
+   "which",
+   "their",
+   "there",
+   "would",
+   "could",
+   "about",
+   "into",
+   "than",
+   "then",
+   "when",
+   "what",
+   "also",
+   "only",
+   "more",
+   "been",
+   "being",
+   "such",
+   "each",
+   "other",
+   "some",
+   "very",
+   "much",
+   "many",
+   "most",
+   "these",
+   "those",
+   "they",
+   "them",
+   "your",
+   "our",
+   "its",
+   "has",
+   "was",
+   "are",
+   "for",
+   "but",
+   "not",
+   "you",
+   "all",
+   "can",
+   "will",
+   "one",
+   "two",
+   "three",
+   "four",
+   "five",
+   "같은",
+   "있는",
+   "없는",
+   "되는지",
+   "이후",
+   "이전",
+   "때문에",
+   "그래야",
+   "오히려",
+   "다만",
+   "비록",
+   "만약",
+   "그러면",
+   "그렇지만",
+   "그럼",
+   "그러니까"
+  ]
+ },
+ "hedge_ko": "가능성이\\s*(?:있|높|낮|크)|일\\s*수\\s*있|로\\s*보인다|으로\\s*보인다|듯하다|듯싶다|여겨진다|추정된다|것으로\\s*보인|수\\s*있을\\s*것으로\\s*보",
+ "hedge_en": "\\b(?:may|might|could|possibly|perhaps|likely|unlikely|presumably|suggests?|suggested|seems?|appears?|tends?\\s+to|potentially|arguably)\\b",
+ "su_can": "(?:할|될|볼|알|둘|낼|줄일|쓸|만들|가질|얻을|이룰|피할|막을|풀|고를|잡을|지킬|설명할|말할|남길|더할|바꿀)\\s*수\\s*있|수\\s*있(?:다|습니다)\\.?$",
+ "jeok": {
+  "pattern": "(?<![가-힣])([가-힣]{2,}적)(?=(?:인|으로|이며|이다|이어|하게|으로서))",
+  "whitelist_prefix": [
+   "목적"
+  ],
+  "free": 2,
+  "per_words": 500,
+  "ratio_fail": 0.2,
+  "rationale": "사용자 문체 규칙 ⑧·slop_lint: '~적' 남발은 AI 평탄 문체의 대표 신호."
+ },
+ "anaphora": {
+  "subject_pattern": "^(?:이는|이것은|그것은|이\\s*점은|이\\s*사실은|이\\s*결과는|이\\s*과정은|이러한\\s*(?:점|사실|결과|특징|양상|변화)은|이와\\s*같은\\s*(?:점|사실|결과)은|그는|그녀는|그들은|이들은|그것이|이것이|이들이|그\\s*(?:답|이유|방법|해법|결과|차이|원인)은)",
+  "predicate_pattern": "(?:이다|아니다|의미한다|시사한다|보여\\s*준다|보여준다|함축한다|뜻한다|중요하다|필요하다|가능하다|당연하다|분명하다|마땅하다|어렵다|쉽다|크다|작다|맞다|틀리다|옳다|그렇다)$",
+  "max_tokens": 16,
+  "rationale": "사용자 문체 규칙 ④: 앞 문장의 말을 지시어로만 가리키는 짧은 문장은 끊김을 만든다."
+ },
+ "intro_background": [
+  {
+   "name": "ko_recent",
+   "pattern": "^(?:최근|오늘날|현대|우리\\s*사회는|세계는\\s*지금|4차\\s*산업혁명|정보화\\s*시대|인공지능(?:의|\\s*기술의)?\\s*(?:발달|발전|보급)|과학\\s*기술의\\s*(?:급속한\\s*)?발달|급변하는\\s*(?:시대|사회|환경)|빠르게\\s*변화하는)"
+  },
+  {
+   "name": "en_recent",
+   "ignorecase": true,
+   "pattern": "^(?:In\\s+recent\\s+years|Nowadays|In\\s+today'?s|With\\s+the\\s+rapid\\s+(?:development|advancement)|The\\s+rapid\\s+(?:development|advancement)|Artificial\\s+intelligence\\s+has\\s+(?:revolutionized|transformed))"
+  }
+ ],
+ "deferral": [
+  {
+   "name": "ko_defer",
+   "pattern": "(?:뒤에서|뒤쪽에서|후반부에서|뒷부분에서|마지막\\s*(?:절|장|부분)에서|결론\\s*(?:부분|절)에서|다음\\s*(?:절|장)에서|추후)[^.!?\\n]{0,20}?(?:다루|살펴|논의|제시|정리|밝히|규명)(?:겠다|겠습니다|한다|할\\s*것이다|하겠다)?"
+  },
+  {
+   "name": "ko_curiosity",
+   "pattern": "(?:궁금증|의문|질문)(?:을|이)?\\s*(?:남겨|안고|던지)"
+  },
+  {
+   "name": "ko_answer_later",
+   "pattern": "(?:문제|질문)에\\s*대한\\s*(?:답|해답)은\\s*(?:뒤에서|나중에|마지막에)"
+  },
+  {
+   "name": "en_defer",
+   "ignorecase": true,
+   "pattern": "\\b(?:will\\s+be\\s+(?:discussed|addressed|explored|presented)\\s+(?:later|in\\s+(?:Section|the\\s+next))|is\\s+(?:left|deferred)\\s+to\\s+(?:Section|later))\\b"
+  }
+ ],
+ "conclusion_markers": "결론적으로|요약하자면|정리하면|종합하면|In conclusion|In summary|To summarize",
+ "workspace_allow_default": [],
+ "v121_rules": {
+  "ko_em_dash_density": {
+   "group": "ko_density",
+   "modes": [
+    "paper",
+    "novel",
+    "shorts"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 44,
+   "thresholds": {
+    "chars_per_dash_warn": 500,
+    "chars_per_dash_fix": 300,
+    "min_chars": 500
+   },
+   "fix": "줄표(—)는 강조 부호로 남발하지 말고 쉼표·괄호 또는 두 문장으로 나누세요(자동 수정 없음).",
+   "rationale": "pebblous korean-tech-writing T1 실측(한국어 장문 리포트 5편 139k자: 줄표 545→291, 256→477자당 1개)과 Freeburg 2026(사람 em dash 3.23/1k words, 범위 0.33–17.12)에 따라 본문 500자당 1개 미만을 사람 범위로 본다. 300–500자당 1개면 warn, 300자당 1개 이상이면 warn+fix — warn 고정, 자동 수정 금지. 제목·표·인용·코드 제외. 라이선스 NOASSERTION 저장소는 수치 인용만(코드 복제 0).",
+   "sources": [
+    "N-30",
+    "N-17"
+   ],
+   "source_urls": [
+    "https://github.com/pebblous/korean-tech-writing/blob/main/docs/ai-tells.md",
+    "https://arxiv.org/abs/2603.27006"
+   ]
+  },
+  "ko_long_sentence_deficit": {
+   "group": "ko_density",
+   "modes": [
+    "paper"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 44,
+   "thresholds": {
+    "sentence_chars": 100,
+    "ratio_warn": 0.04,
+    "min_sentences": 5
+   },
+   "fix": "긴 호흡의 문장이 거의 없습니다 — 인접 문장을 이어 한 문장으로 만들되 내용을 새로 넣지 마세요.",
+   "rationale": "hanlint 실측: 사람 1.55M 문장은 100자+ 문장이 4.6–15.5%인데 기계 글은 0.2–0.3%(15–23배 결핍). im-not-ai 자체 코퍼스도 8.1 vs 91.3/1k. 4% 미만이면 warn, 처방은 '인접 문장 잇기'만, 내용 추가 금지(저자 보고 수치라 warn 전용 — 재확인 전).",
+   "sources": [
+    "N-26",
+    "AU-11"
+   ],
+   "source_urls": [
+    "https://github.com/eddmpython/hanlint",
+    "https://github.com/epoko77-ai/im-not-ai"
+   ]
+  },
+  "ko_comma_density": {
+   "group": "ko_density",
+   "modes": [
+    "paper"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 44,
+   "thresholds": {
+    "commas_per_1k_warn": 42.0,
+    "comma_sentence_ratio_warn": 0.36,
+    "min_sentences": 5,
+    "min_chars": 200
+   },
+   "fix": "쉼표로 이어 붙인 긴 열거를 줄이고, 꼭 필요한 곳에만 쉼표를 쓰세요(인용·수치 쉼표 제외).",
+   "rationale": "im-not-ai 대조: 쉼표 49.1 vs 33.4(1.5배)와 KatFish(한국어 2,094편) '쉼표 포함 문장 LLM 61% vs 사람 26%'에서 출발. 쉼표 42/1k자 이상 그리고 쉼표 포함 문장 36% 이상이면 warn. 인용문·수치 쉼표(1,234) 제외.",
+   "sources": [
+    "AU-11",
+    "AU-28"
+   ],
+   "source_urls": [
+    "https://github.com/epoko77-ai/im-not-ai",
+    "https://github.com/Shinwoo-Park/katfishnet"
+   ]
+  },
+  "ko_discourse_opener_tick": {
+   "group": "ko_discourse",
+   "modes": [
+    "paper"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 44,
+   "ticks": [
+    {
+     "key": "geudaeum",
+     "label": "문두 '그다음'",
+     "pattern": "^[\\s\"'“‘(\\[]*그다음",
+     "threshold": 2,
+     "fix": "문두 '그다음'을 반복하지 말고 시간·인과 연결로 다시 이으세요."
     },
-    "humanize_additions": "v1.1.0: ko_flatness에 종결 기능 반복(closing_functions_ko), 접속 표현 최소 간격(connectives_ko), 어휘 틱(lexical_tick)을 더했다. 세 지표는 모두 warn 전용이며 한국어 문서에만 적용한다."
+    {
+     "key": "cheot_beonjjae",
+     "label": "문두 '첫 번째는'",
+     "pattern": "^[\\s\"'“‘(\\[]*첫\\s*번째는",
+     "threshold": 2,
+     "fix": "산문의 '첫 번째는' 나열을 줄이고 문단 흐름으로 잇으세요."
+    },
+    {
+     "key": "iyu_yeogi",
+     "label": "'~하는 이유가 여기 있다'",
+     "pattern": "이유가\\s*여기\\s*있",
+     "threshold": 2,
+     "fix": "'~하는 이유가 여기 있다'를 지우고 이유를 직접 서술하세요."
+    },
+    {
+     "key": "pyeon_natda",
+     "label": "'~하는 편이 낫다'",
+     "pattern": "편이\\s*낫(?:다|습니다|아요|고|다는|다고)",
+     "threshold": 2,
+     "fix": "'~하는 편이 낫다'를 '~하는 쪽이 맞다'처럼 한 번만 쓰거나 직접 명령문으로 쓰세요."
+    },
+    {
+     "key": "selmida",
+     "label": "'~인 셈이다'",
+     "pattern": "셈(?:이다|입니다|이었다|이라고|이란)",
+     "threshold": 2,
+     "fix": "'~인 셈이다'를 지우고 결론을 직접 쓰세요."
+    }
+   ],
+   "fix": "같은 담화 표지를 반복하지 말고 문장을 다시 이으세요.",
+   "rationale": "hanlint(사람 1.55M 문장 vs 기계 360편, 1천 문장당): '~하는 이유가 여기 있다' 0.01 vs 6.30(630배), 문두 '그다음' 0.06 vs 6.93(116배), 산문 '첫 번째는' 0.22 vs 9.14(42배), '~하는 편이 낫다' 0.47 vs 16.07(34배), '~인 셈이다' 0.13 vs 4.10(32배). 문서당 2회 이상 warn(항목별), 인용 제외, 저자 보고 수치라 재확인 전 warn.",
+   "sources": [
+    "N-26"
+   ],
+   "source_urls": [
+    "https://github.com/eddmpython/hanlint"
+   ]
+  },
+  "ko_paper_excess_verb": {
+   "group": "ko_paper_verb",
+   "modes": [
+    "paper"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 45,
+   "verbs": {
+    "시사하": 2,
+    "강조하": 3
+   },
+   "fix": "시사한다/강조한다 대신 무엇이 어떻게 달라졌는지 구체 동사로 쓰세요.",
+   "rationale": "Aron Lee 2026: KCI 한국어 초록 398,296편에서 시사하다가 2026년 초록의 21.4%(기대 5.3%)로 상승 — 2018–2026 통시 패턴 최초 실측. 구슬·김가연·김병준 2026도 KCI 약 880,000편에서 시사한다·강조한다 증가를 확인. paper 모드에서 시사하* 문서당 2회 이상 warn, 강조하* 3회 이상 warn(강조하다는 독립 빈도 추정이 없어 더 보수적). 따옴표(인용) 제외. 현행 ko_ai_sisa(error)는 유지하되 skip_quotes.",
+   "sources": [
+    "N-10",
+    "N-34"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2609.07447",
+    "https://byungjunkim.com/files/paper31.pdf"
+   ]
+  },
+  "en_slop_phrase": {
+   "group": "en_slop",
+   "modes": [
+    "paper",
+    "novel"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "priority": 44,
+   "thresholds": {
+    "per_1000_words_warn": 2.0,
+    "min_words": 120
+   },
+   "phrases": [
+    "took a deep breath",
+    "voice barely above a whisper",
+    "couldn't help but feel",
+    "help but feel a sense",
+    "voice barely audible",
+    "casting long shadows",
+    "voice barely a whisper",
+    "couldn't shake the feeling",
+    "couldn't help but wonder",
+    "long shadows across",
+    "heart pounding in my chest",
+    "sun dipped below the horizon",
+    "felt a chill run",
+    "air was thick with the scent",
+    "felt like an eternity",
+    "heart pounding in her chest",
+    "voice steady despite",
+    "felt a shiver run",
+    "said, his voice low",
+    "room fell silent",
+    "ready to face whatever",
+    "trying to make sense",
+    "said, his voice barely",
+    "dipped below the horizon, casting",
+    "said, her voice barely",
+    "asked, my voice barely",
+    "deep breath, trying",
+    "felt a strange sense",
+    "something else entirely",
+    "could feel the weight",
+    "words hung in the air",
+    "heart pounding in his chest",
+    "brow furrowed in concentration",
+    "sun began to set",
+    "smile playing on his lips",
+    "voice trembling slightly",
+    "asked, her voice barely",
+    "door creaked open",
+    "eyes never leaving",
+    "days turned into weeks"
+   ],
+   "words": [
+    "elara",
+    "nodded",
+    "shadows",
+    "gaze",
+    "whispered",
+    "stared",
+    "whisper",
+    "echoed",
+    "trembling",
+    "glow",
+    "elias",
+    "faint",
+    "scent",
+    "echoing",
+    "hesitated",
+    "pounding",
+    "leaned",
+    "flicker",
+    "curiosity",
+    "paused"
+   ],
+   "fix": "Antislop 상위 어구·단어를 평문 동작과 구체적 감각으로 바꾸세요(비율 경고, 자동 수정 없음).",
+   "rationale": "Antislop(Paech et al. 2025, arXiv:2510.15061; 모델 67종 창작 2,000편/모델): 상위 삼중어·단어는 모델의 68–98%에서 과대 표집. 어구 40개·단어 20개 목록은 Apache-2.0 공개 목록(antislop-sampler slop_phrases/slop_words 2025-04-07 상위 항목)에서 가져오고 arXiv 표 4·5와 대조했다. 영문 문서 1,000단어당 2회 이상 warn, 인용·코드 제외. 과교정 위험 중간(창작 어휘 금지는 목소리를 깎음) — warn 전용.",
+   "sources": [
+    "N-20",
+    "N-23"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2510.15061",
+    "https://github.com/sam-paech/antislop-sampler"
+   ]
+  },
+  "en_contrastive_struct": {
+   "group": "en_slop",
+   "modes": [
+    "paper",
+    "novel"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "priority": 44,
+   "thresholds": {
+    "doc_count_warn": 2
+   },
+   "families": [
+    {
+     "key": "not_x_its_y",
+     "label": "It's not X, it's Y",
+     "pattern": "\\b(?:it'?s|it\\s+is)\\s+not\\s+[^.!?\\n]{1,60}?[,;]\\s*(?:it'?s|it\\s+is|it\\s+was|that'?s)\\s+"
+    },
+    {
+     "key": "not_just_but",
+     "label": "Not just X, but Y",
+     "pattern": "\\bnot\\s+just\\s+[^.!?\\n]{1,60}?,?\\s+but\\s+"
+    },
+    {
+     "key": "worth_noting",
+     "label": "worth noting",
+     "pattern": "\\bworth\\s+noting\\b"
+    },
+    {
+     "key": "hedge",
+     "label": "it could be argued / one might say",
+     "pattern": "\\b(?:it\\s+could\\s+be\\s+argued|it\\s+can\\s+be\\s+argued|one\\s+might\\s+say)\\b"
+    },
+    {
+     "key": "enthusiasm",
+     "label": "great question / fascinating / compelling",
+     "pattern": "\\b(?:great\\s+question|fascinating|compelling)\\b"
+    }
+   ],
+   "fix": "It's not X, it's Y / not just X, but Y 류 대조 구문과 상투 헤지를 직접 서술로 바꾸세요.",
+   "rationale": "Antislop: 'It's not X, it's Y' 6.3배, slopsquid 구조 정규식 집계: 'Not just X, but Y' 4.0배, 'worth noting' 3.0배, 헤지('it could be argued' 등) 2.5배, 감탄 마커 5.0배(라이선스 NONE — 수치 인용만, 코드 복제 0). 문서당 2회 이상 warn. 기존 en_not_only_but_also·en_worth_noting(error)와 함께 동작한다.",
+   "sources": [
+    "N-20",
+    "N-24"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2510.15061",
+    "https://github.com/QRY91/slopsquid"
+   ]
+  },
+  "shorts_same_ending_run": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 43,
+   "thresholds": {
+    "run_warn": 4
+   },
+   "fix": "문장 끝을 ~죠/~거든요/~인데요 같은 구어 종결로 섞거나 두 문장을 합치세요.",
+   "rationale": "IsaacEryn humanizer-ko spoken-scripts: 4문장 이상 연속 ~습니다/~입니다는 기계 낭독처럼 들린다. SHORTS_V4 v4.8 §5-6(Spoken Dialogue Humanizing), N-46(내레이션 text-read-aloud tone). warn 전용.",
+   "sources": [
+    "AU-19",
+    "AU-08",
+    "N-46"
+   ],
+   "source_urls": [
+    "https://github.com/IsaacEryn/humanizer-ko",
+    "https://drive.google.com/open?id=17W0_xMaawRtMg2v9srOpxqVVIA6R1GEX",
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  },
+  "shorts_spoken_mix": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "language": "ko",
+   "severity": "warn",
+   "priority": 43,
+   "thresholds": {
+    "min_sentences": 8,
+    "ratio_min": 0.25,
+    "ratio_max": 0.3333
+   },
+   "fix": "구어 종결(~죠/~거든요/~인데요)을 4문장에 1~1.3문장 꼴로 섞으세요(사실·수치는 격식체 유지).",
+   "rationale": "IsaacEryn spoken-scripts: 격식 대본에서 ~죠/~거든요/~인데요를 1/4–1/3 비율로 섞고 주장·수치·결론은 격식체 유지. SHORTS_V4 v4.8 §5-6. 8문장 이상일 때 비율이 1/4–1/3 밖이면 warn(초안 임계).",
+   "sources": [
+    "AU-19",
+    "AU-08"
+   ],
+   "source_urls": [
+    "https://github.com/IsaacEryn/humanizer-ko",
+    "https://drive.google.com/open?id=17W0_xMaawRtMg2v9srOpxqVVIA6R1GEX"
+   ]
+  },
+  "shorts_abbrev_spelling": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "language": "any",
+   "severity": "warn",
+   "priority": 43,
+   "patterns": [
+    "(?<![A-Za-z0-9])[A-Z]_[A-Z0-9](?![A-Za-z0-9])",
+    "(?<![A-Za-z])ETC(?![A-Za-z])"
+   ],
+   "fix": "약어를 풀어 읽을 말로 적거나(예: 케이에이, 등등) 발음을 명시하세요.",
+   "rationale": "N-46: 내레이션 결함 — 약어를 단어로 읽음(K_A→'ka', ETC→'et cetera'). 쇼츠 대본에서 내레이터가 읽을 약어 표기를 warn.",
+   "sources": [
+    "N-46",
+    "AU-08"
+   ],
+   "source_urls": [
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  }
+ },
+ "narrative_flattening": {
+  "positive": [
+   "기쁘",
+   "기뻤",
+   "기쁨",
+   "웃음",
+   "미소",
+   "설렘",
+   "평온",
+   "따뜻",
+   "다정",
+   "희망",
+   "안도",
+   "편안",
+   "즐거",
+   "사랑",
+   "감사",
+   "뿌듯",
+   "행복",
+   "아름",
+   "고마",
+   "반가"
+  ],
+  "negative": [
+   "슬프",
+   "슬펐",
+   "눈물",
+   "아프",
+   "괴로",
+   "두려",
+   "무서",
+   "공포",
+   "분노",
+   "짜증",
+   "절망",
+   "우울",
+   "불안",
+   "초조",
+   "쓸쓸",
+   "외로",
+   "비참",
+   "참혹",
+   "끔찍",
+   "고통",
+   "한숨",
+   "탄식",
+   "미움",
+   "증오",
+   "불쾌",
+   "위협",
+   "위험",
+   "절규",
+   "울먹",
+   "오열"
+  ],
+  "transition_cues": {
+   "contrast": [
+    "그러나",
+    "하지만",
+    "그런데",
+    "반면",
+    "오히려",
+    "그럼에도",
+    "다만",
+    "한편"
+   ],
+   "addition": [
+    "그리고",
+    "또 ",
+    "게다가",
+    "더욱이",
+    "뿐만",
+    "나아가",
+    "또한"
+   ],
+   "cause": [
+    "그래서",
+    "따라서",
+    "때문",
+    "그러므로",
+    "그리하여",
+    "결국",
+    "탓에"
+   ],
+   "time": [
+    "그때",
+    "그날",
+    "그 뒤",
+    "잠시",
+    "한참",
+    "이윽고",
+    "다음날",
+    "아침",
+    "저녁",
+    "밤",
+    "새벽",
+    "오후",
+    "오전",
+    "그러던"
+   ],
+   "condition": [
+    "만약",
+    "만일",
+    "혹시",
+    "아무리",
+    "비록"
+   ]
   },
   "thresholds": {
-    "hedge_warn": 0.2,
-    "hedge_fail": 0.3,
-    "sentence_cv_warn": 0.35,
-    "sentence_cv_fail": 0.25,
-    "min_sentences_for_burstiness": 5,
-    "short_sentence_max_tokens": 8,
-    "short_run_warn": 2,
-    "short_run_fail": 3,
-    "short_share_fail": 0.45,
-    "min_paragraphs_for_flatness": 3,
-    "similar_paragraph_band": 0.2,
-    "similar_run_warn": 3,
-    "similar_run_fail": 4,
-    "paragraph_cv_warn": 0.2,
-    "contrastive_per_paragraph_fail": 1,
-    "contrastive_global_warn_per_para": 0.4,
-    "contrastive_global_fail_per_para": 0.75,
-    "contrastive_global_warn_per_1000w": 3.0,
-    "contrastive_global_fail_per_1000w": 5.0,
-    "cut_last_ratio_warn": 0.15,
-    "cut_last_ratio_fail": 0.35,
-    "ko_jeok_ratio_fail": 0.2,
-    "su_can_run_warn": 2,
-    "su_can_run_fail": 3,
-    "anaphora_max_tokens": 16,
-    "paragraph_end_run_warn": 3,
-    "connective_min_count_warn": 3,
-    "connective_min_gap_sentences_warn": 1,
-    "connective_opening_count_warn": 3,
-    "lexical_tick_min_count_warn": 4,
-    "lexical_tick_per_1000w_warn": 15.0,
-    "lexical_tick_adjacent_pairs_warn": 4,
-    "lexical_tick_window_size": 5,
-    "lexical_tick_window_max_warn": 4,
-    "lexical_tick_top_n": 8
+   "narrative_min_sentences": 8,
+   "narrative_affect_width_warn": 0.5,
+   "narrative_transition_min_types": 1,
+   "narrative_opening_dominant_warn": 0.75,
+   "new_topic_jaccard": 0.08
   },
-  "modes": {
-    "paper": {
-      "_comment": "논문·리포트: 모든 규칙 엄격 적용. 결론 선제시·대조 구문·문장 리듬 모두 차단 대상.",
-      "disabled": [],
-      "severity_overrides": {},
-      "threshold_overrides": {},
-      "narration_only_flatness": false,
-      "exempt_dialogue_groups": []
-    },
-    "novel": {
-      "_comment": "소설: 대화문은 리듬·인과·대조 검사에서 제외하고, 서술문에는 슬롭 규칙을 적용. 헤지·결론선제시는 끈다.",
-      "disabled": [
-        "hedge",
-        "ko_conclusion_buried"
-      ],
-      "severity_overrides": {
-        "ko_causal_filler": "warn",
-        "ko_translationese": "warn",
-        "cut_last_sentence": "warn"
-      },
-      "threshold_overrides": {
-        "sentence_cv_fail": 0.18,
-        "sentence_cv_warn": 0.28,
-        "short_run_warn": 4,
-        "short_run_fail": 5,
-        "short_share_fail": 1.0,
-        "similar_run_warn": 4,
-        "similar_run_fail": 5,
-        "paragraph_cv_warn": 0.12,
-        "min_sentences_for_burstiness": 8
-      },
-      "narration_only_flatness": true,
-      "exempt_dialogue_groups": [
-        "ko_causal_filler",
-        "ko_contrastive",
-        "ko_reference_break"
-      ]
-    },
-    "email": {
-      "_comment": "메일: 짧은 글의 문장 리듬 규칙은 끄고, 상투어·예고문·결론 선제시는 유지.",
-      "disabled": [
-        "ko_flatness"
-      ],
-      "severity_overrides": {
-        "ko_causal_filler": "warn",
-        "cut_last_sentence": "warn",
-        "hedge": "warn"
-      },
-      "threshold_overrides": {},
-      "narration_only_flatness": false,
-      "exempt_dialogue_groups": []
-    }
-  },
-  "terms_ko": [
-    {
-      "key": "ko_forecast_look_hard",
-      "group": "ko_forecast",
-      "label": "예고문(~살펴보자/알아보겠다/짚어보자)",
-      "lang": "ko",
-      "pattern": "(살펴보자|살펴보겠다|살펴보겠습니다|살펴보도록\\s*(?:하자|하겠다|하겠습니다)|알아보자|알아보겠다|알아보겠습니다|알아보도록\\s*(?:하자|하겠다|하겠습니다)|짚어보자|짚어보겠다|짚어보겠습니다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 10,
-      "fix": "예고 문장을 지우고, 그 자리에서 사례·근거가 보여 주는 내용을 바로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ①: 설명을 예고하는 문장 금지. 그 자리에서 내용을 직접 말한다."
-    },
-    {
-      "key": "ko_forecast_direction",
-      "group": "ko_forecast",
-      "label": "예고문(방향이 잡혀/방향성을 제시)",
-      "lang": "ko",
-      "pattern": "(방향(?:이|을|성)?\\s*잡(?:혀|힌다|힐|히고|아)|방향성을\\s*제시(?:한다|하며|하기|하겠다|해)?)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 10,
-      "fix": "설명 방향을 예고하지 말고, 지금 바로 결론·내용을 말하세요.",
-      "rationale": "사용자 문체 규칙 ①의 실제 예시('방향이 잡혀')를 잡는다."
-    },
-    {
-      "key": "ko_forecast_answer_give",
-      "group": "ko_forecast",
-      "label": "예고문(그 답을 사례들이 줘)",
-      "lang": "ko",
-      "pattern": "(?:그\\s*)?답(?:을|은)\\s*[^.!?\\n]{0,15}?(?:사례|예시|자료|데이터|연구)(?:들)?(?:이|가|은|는)\\s*(?:준다|줘|줍니다|알려\\s*준다|보여\\s*준다|제공한다|말해\\s*준다|제시한다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 10,
-      "fix": "설명을 예고하지 말고, 그 자리에서 사례가 보여 주는 내용을 직접 말하세요.",
-      "rationale": "사용자 문체 규칙 ①의 실제 예시('그 답을 사례들이 줘')를 잡는다."
-    },
-    {
-      "key": "ko_forecast_question",
-      "group": "ko_forecast",
-      "label": "예고문(왜 중요한지 살펴보자)",
-      "lang": "ko",
-      "pattern": "(?:왜|어떻게|무엇이|어떤\\s*점이)\\s*[^.!?\\n]{0,30}?(?:중요한지|다를까|일까|될까|인지)[^.!?\\n]{0,15}?(?:살펴보자|살펴본다|알아보자|알아본다|짚어보자|짚어본다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 10,
-      "fix": "예고 문장을 지우고, 그 자리에서 사례·근거가 보여 주는 내용을 바로 쓰세요.",
-      "rationale": "질문형 예고문도 같은 규칙 ①로 잡는다."
-    },
-    {
-      "key": "ko_forecast_meta",
-      "group": "ko_forecast",
-      "label": "메타 예고(이 절에서는 ~살펴본다)",
-      "lang": "ko",
-      "pattern": "(?:이제|다음으로|여기서|아래에서|본\\s*(?:절|장|논문)에서|이\\s*(?:절|장|글)에서는?)\\s*[^.!?\\n]{0,30}?(?:살펴본다|알아본다|짚어본다|다루겠다|다루어\\s*보겠다|논의한다|검토한다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "warn",
-      "priority": 11,
-      "fix": "로드맵 예고는 한 줄로 줄이고, 핵심 주장을 먼저 쓰세요.",
-      "rationale": "학술 로드맵 문장은 경고만 하고 차단하지 않는다(오탐 방지)."
-    },
-    {
-      "key": "ko_trans_by",
-      "group": "ko_translationese",
-      "label": "번역투 피동(~에 의해)",
-      "lang": "ko",
-      "pattern": "((?:에|으로)\\s*의해(?:서)?)(?=\\s*(?:서|되어|된|되는|한다|했다|하여|해|이루어|결정|만들어|제공|지지|평가|사용|측정|규정|수행|발생|생긴|진행|분석|확인|보고))",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "피동 '~에 의해'를 능동으로 바꾸세요(예: 'X가 Y를 측정했다').",
-      "rationale": "사용자 문체 규칙 ②: 번역투/어색한 피동 금지."
-    },
-    {
-      "key": "ko_trans_double",
-      "group": "ko_translationese",
-      "label": "이중 피동(되어진다/지어지다)",
-      "lang": "ko",
-      "pattern": "(되어진다|되어지는|되어졌다|되어지고|되어지며|지어지다|화되어지다|되어지는\\s*것이다|여겨지고\\s*있다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "이중 피동·불필요한 피동을 능동으로 바꾸세요.",
-      "rationale": "사용자 문체 규칙 ②: 어색한 이중 피동."
-    },
-    {
-      "key": "ko_trans_hame",
-      "group": "ko_translationese",
-      "label": "번역투(~함에 있어/에 있어서)",
-      "lang": "ko",
-      "pattern": "((?:함|됨)에\\s*있어(?:서)?|에\\s*있어서)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'~할 때', '~에서'처럼 자연스러운 말로 풀어 쓰세요.",
-      "rationale": "'in ~ing' 직역 투구."
-    },
-    {
-      "key": "ko_trans_possible",
-      "group": "ko_translationese",
-      "label": "번역투(하는 것이 가능하다)",
-      "lang": "ko",
-      "pattern": "(하는\\s*것이\\s*가능하다|(?:될|할)\\s*수\\s*있는\\s*것이다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'~할 수 있다'로 간결하게 쓰세요.",
-      "rationale": "'it is possible to' 직역 투구."
-    },
-    {
-      "key": "ko_trans_need",
-      "group": "ko_translationese",
-      "label": "번역투(~를 필요로 한다)",
-      "lang": "ko",
-      "pattern": "((?:을|를)\\s*필요로\\s*한다)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'~가 필요하다' 또는 능동 문장으로 바꾸세요.",
-      "rationale": "'requires' 직역 투구."
-    },
-    {
-      "key": "ko_trans_have",
-      "group": "ko_translationese",
-      "label": "번역투(~를 가지고 있다)",
-      "lang": "ko",
-      "pattern": "((?:을|를)\\s*가지고\\s*있다)",
-      "free": 0,
-      "per_words": 600,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'갖는다/있다'로 바꾸세요.",
-      "rationale": "'has' 직역 투구(밀도 상한)."
-    },
-    {
-      "key": "ko_trans_possessive",
-      "group": "ko_translationese",
-      "label": "번역투(그들의/그녀의/그것의)",
-      "lang": "ko",
-      "pattern": "(그들의|그녀의|그것의)",
-      "free": 0,
-      "per_words": 800,
-      "severity": "error",
-      "priority": 30,
-      "fix": "한국어 지시어를 자연스럽게 바꾸거나 주어를 반복하세요.",
-      "rationale": "영어 소유격 직역(밀도 상한)."
-    },
-    {
-      "key": "ko_trans_through",
-      "group": "ko_translationese",
-      "label": "번역투(~를 통해/통한 남발)",
-      "lang": "ko",
-      "pattern": "((?:을|를)\\s*통해(?:서)?|(?:을|를)\\s*통한)",
-      "free": 1,
-      "per_words": 400,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'~로', '~하여' 등 자연스러운 조사로 바꾸세요.",
-      "rationale": "'through' 직역 남발(밀도 상한)."
-    },
-    {
-      "key": "ko_trans_daehae",
-      "group": "ko_translationese",
-      "label": "번역투(~에 대해 남발)",
-      "lang": "ko",
-      "pattern": "(에\\s*대(?:해|하여|한))(?=\\s)",
-      "free": 1,
-      "per_words": 300,
-      "severity": "warn",
-      "priority": 31,
-      "fix": "'~에 대해'를 필요한 곳에만 쓰고, '~을'로 간접 목적어를 바로 쓰세요.",
-      "rationale": "'about' 직역 남발(경고만)."
-    },
-    {
-      "key": "ko_trans_ro_inhae",
-      "group": "ko_translationese",
-      "label": "번역투(~로 인해 남발)",
-      "lang": "ko",
-      "pattern": "((?:으로|로)\\s*인해(?:서)?)",
-      "free": 1,
-      "per_words": 600,
-      "severity": "warn",
-      "priority": 31,
-      "fix": "'~여서', '~때문에' 등으로 자연스럽게 풀어 쓰세요.",
-      "rationale": "'due to' 직역 남발(경고만)."
-    },
-    {
-      "key": "ko_trans_hal_su",
-      "group": "ko_translationese",
-      "label": "번역투(~라고 할 수 있다 남발)",
-      "lang": "ko",
-      "pattern": "((?:라고|다고)\\s*(?:할|볼)\\s*수\\s*있(?:다|습니다))",
-      "free": 1,
-      "per_words": 700,
-      "severity": "error",
-      "priority": 30,
-      "fix": "단정할 수 있으면 '~이다'로, 정말 추정이면 '~로 추정된다'로 쓰세요.",
-      "rationale": "'can be said to' 직역 남발."
-    },
-    {
-      "key": "ko_trans_analysis",
-      "group": "ko_translationese",
-      "label": "번역투(분석을 수행하였다)",
-      "lang": "ko",
-      "pattern": "((?:에\\s*대한\\s*)?분석을\\s*수행(?:하였|했|한다|한|하는|하여|해))",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 30,
-      "fix": "'분석을 수행하였다' 대신 '분석했다'로 간결하게 쓰세요.",
-      "rationale": "'conduct an analysis' 직역 투구(slop_lint v1의 금지어 계승)."
-    },
-    {
-      "key": "ko_causal_geuraeseo",
-      "group": "ko_causal_filler",
-      "label": "'그래서' 문장 첫머리 남발",
-      "lang": "ko",
-      "pattern": "(?:^|[.!?。！？]\\s*)(그래서)(?=\\s|,|는|요|도|$)",
-      "free": 0,
-      "per_words": 500,
-      "severity": "error",
-      "priority": 25,
-      "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
-      "rationale": "사용자 문체 규칙 ③: 근거 없는 '그래서' 남발 금지(밀도 상한)."
-    },
-    {
-      "key": "ko_causal_ttaemun",
-      "group": "ko_causal_filler",
-      "label": "'때문이다' 남발",
-      "lang": "ko",
-      "pattern": "((?:기\\s*)?때문(?:이다|이었다|입니다|이지요|이란\\s*말이다))(?=[.!?\\s]|$)",
-      "free": 0,
-      "per_words": 450,
-      "severity": "error",
-      "priority": 25,
-      "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
-      "rationale": "사용자 문체 규칙 ③: 근거 없는 '때문이다' 남발 금지(밀도 상한)."
-    },
-    {
-      "key": "ko_causal_geureotgi",
-      "group": "ko_causal_filler",
-      "label": "인과 접속 상투구(그렇기 때문에/이런 이유로)",
-      "lang": "ko",
-      "pattern": "(그렇기\\s*때문에|이\\s*때문에|이런\\s*이유로|이러한\\s*이유로|그런\\s*이유로)",
-      "free": 0,
-      "per_words": 800,
-      "severity": "error",
-      "priority": 25,
-      "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
-      "rationale": "규칙 ③ 보강."
-    },
-    {
-      "key": "ko_causal_ttaraeseo",
-      "group": "ko_causal_filler",
-      "label": "'따라서/그러므로' 문장 첫머리 남발",
-      "lang": "ko",
-      "pattern": "(?:^|[.!?。！？]\\s*)(따라서|그러므로|그런\\s*점에서)(?=\\s|,)",
-      "free": 1,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 26,
-      "fix": "인과가 분명할 때만 쓰고, 앞뒤에 놓였다는 이유로 '그래서/때문이다'를 붙이지 마세요.",
-      "rationale": "규칙 ③ 보강(경고만)."
-    },
-    {
-      "key": "ko_ai_haekksim",
-      "group": "ko_ai_cliche",
-      "label": "핵심은",
-      "lang": "ko",
-      "pattern": "핵심(?:은|이란|은\\s*바로)",
-      "free": 0,
-      "per_words": 800,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_bonjil",
-      "group": "ko_ai_cliche",
-      "label": "본질적으로",
-      "lang": "ko",
-      "pattern": "본질적으로|본질적(?:인\\s*것은|으로)",
-      "free": 0,
-      "per_words": 1000,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_jumok",
-      "group": "ko_ai_cliche",
-      "label": "주목할 만하다",
-      "lang": "ko",
-      "pattern": "주목할\\s*만(?:하다|합니다|한|하며|하다는)|주목할만(?:하다|한)",
-      "free": 0,
-      "per_words": 1000,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_sisa",
-      "group": "ko_ai_cliche",
-      "label": "시사한다/시사하는 바",
-      "lang": "ko",
-      "pattern": "시사(?:한다|하는\\s*바|하는\\s*점|한다는\\s*점|함을)",
-      "free": 0,
-      "per_words": 700,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_hanpyeon",
-      "group": "ko_ai_cliche",
-      "label": "한편",
-      "lang": "ko",
-      "pattern": "(?:^|[.!?。！？]\\s*)(한편)(?=\\s|,|으로|은|는)",
-      "free": 0,
-      "per_words": 700,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_deo_naaga",
-      "group": "ko_ai_cliche",
-      "label": "더 나아가",
-      "lang": "ko",
-      "pattern": "더\\s*나아가",
-      "free": 0,
-      "per_words": 900,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_gyeollonjeok",
-      "group": "ko_ai_cliche",
-      "label": "결론적으로",
-      "lang": "ko",
-      "pattern": "결론적으로",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_yoyak",
-      "group": "ko_ai_cliche",
-      "label": "요약하자면/요약하면",
-      "lang": "ko",
-      "pattern": "요약하자면|요약하면",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_paradigm",
-      "group": "ko_ai_cliche",
-      "label": "패러다임",
-      "lang": "ko",
-      "pattern": "패러다임",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_dagak",
-      "group": "ko_ai_cliche",
-      "label": "다각도로/다각적",
-      "lang": "ko",
-      "pattern": "다각도(?:로|의|에서)?|다각적(?:으로|인)",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_dayang_myeon",
-      "group": "ko_ai_cliche",
-      "label": "다양한 측면",
-      "lang": "ko",
-      "pattern": "다양한\\s*측면",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_jidae",
-      "group": "ko_ai_cliche",
-      "label": "지대한 영향",
-      "lang": "ko",
-      "pattern": "지대한\\s*(?:영향|기여)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_hyeoksin",
-      "group": "ko_ai_cliche",
-      "label": "혁신적인",
-      "lang": "ko",
-      "pattern": "혁신적(?:인|으로)",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_hwoggi",
-      "group": "ko_ai_cliche",
-      "label": "획기적인",
-      "lang": "ko",
-      "pattern": "획기적(?:인|으로)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_gwalmok",
-      "group": "ko_ai_cliche",
-      "label": "괄목할 만한",
-      "lang": "ko",
-      "pattern": "괄목할\\s*만한|괄목할\\s*만하다",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_nollab",
-      "group": "ko_ai_cliche",
-      "label": "놀라운 성과",
-      "lang": "ko",
-      "pattern": "놀라운\\s*(?:성과|결과|발전|속도|효과|변화)|놀랍게도",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_ganeungseong",
-      "group": "ko_ai_cliche",
-      "label": "가능성을 열어",
-      "lang": "ko",
-      "pattern": "가능성을\\s*(?:열어|열고|활짝)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_todae",
-      "group": "ko_ai_cliche",
-      "label": "토대를 마련",
-      "lang": "ko",
-      "pattern": "(?:토대|초석|기반)을?\\s*(?:마련|다지|제공)",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_jipyeong",
-      "group": "ko_ai_cliche",
-      "label": "새로운 지평",
-      "lang": "ko",
-      "pattern": "새로운\\s*지평",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_eopseo",
-      "group": "ko_ai_cliche",
-      "label": "없어서는 안 될",
-      "lang": "ko",
-      "pattern": "없어서는\\s*안\\s*될",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_jungyoseong",
-      "group": "ko_ai_cliche",
-      "label": "중요성 강조/대두",
-      "lang": "ko",
-      "pattern": "중요성이\\s*(?:강조|대두|부각)|필요성이\\s*(?:대두|제기)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_jisok",
-      "group": "ko_ai_cliche",
-      "label": "지속적인 노력",
-      "lang": "ko",
-      "pattern": "지속적인\\s*노력|지속적(?:인|으로)\\s*(?:연구|투자)가\\s*필요",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_geupsok",
-      "group": "ko_ai_cliche",
-      "label": "급속한 발전",
-      "lang": "ko",
-      "pattern": "급속(?:히|한)\\s*(?:발전|성장|변화)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_yugijeok",
-      "group": "ko_ai_cliche",
-      "label": "유기적으로",
-      "lang": "ko",
-      "pattern": "유기적(?:으로|인)",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_synergy",
-      "group": "ko_ai_cliche",
-      "label": "시너지",
-      "lang": "ko",
-      "pattern": "시너지(?:를|효과|를\\s*창출)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_maeu_jungyo",
-      "group": "ko_ai_cliche",
-      "label": "매우 중요한",
-      "lang": "ko",
-      "pattern": "(?:매우|대단히|극히)\\s*중요한",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 45,
-      "fix": "상투어를 지우고 무엇이·어떻게·얼마나인지 구체적으로 쓰세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_chegye",
-      "group": "ko_ai_cliche",
-      "label": "심층적으로/면밀히/체계적으로/종합적으로",
-      "lang": "ko",
-      "pattern": "(심층적으로|면밀히|체계적으로|종합적으로)",
-      "free": 1,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 45,
-      "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_hyogwa",
-      "group": "ko_ai_cliche",
-      "label": "효과적/효율적",
-      "lang": "ko",
-      "pattern": "효과적(?:으로|인)|효율적(?:으로|인)",
-      "free": 1,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 45,
-      "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_maeu",
-      "group": "ko_ai_cliche",
-      "label": "매우",
-      "lang": "ko",
-      "pattern": "매우",
-      "free": 2,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 45,
-      "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_pokneolb",
-      "group": "ko_ai_cliche",
-      "label": "폭넓은",
-      "lang": "ko",
-      "pattern": "폭넓은",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "warn",
-      "priority": 45,
-      "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ai_dayanghan",
-      "group": "ko_ai_cliche",
-      "label": "다양한",
-      "lang": "ko",
-      "pattern": "다양한",
-      "free": 1,
-      "per_words": 400,
-      "severity": "warn",
-      "priority": 45,
-      "fix": "이 표현은 줄이고 구체적 사실로 대체하세요.",
-      "rationale": "사용자 문체 규칙 ⑧: AI 상투어 과다 금지."
-    },
-    {
-      "key": "ko_ws_gate",
-      "group": "workspace_terms",
-      "label": "gate",
-      "lang": "ko",
-      "pattern": "\\bgate\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_receipt",
-      "group": "workspace_terms",
-      "label": "receipt",
-      "lang": "ko",
-      "pattern": "\\breceipts?\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_ledger",
-      "group": "workspace_terms",
-      "label": "ledger",
-      "lang": "ko",
-      "pattern": "\\bledgers?\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_hold",
-      "group": "workspace_terms",
-      "label": "HOLD",
-      "lang": "ko",
-      "pattern": "\\bHOLD\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_pass",
-      "group": "workspace_terms",
-      "label": "PASS",
-      "lang": "ko",
-      "pattern": "\\bPASS\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_fail",
-      "group": "workspace_terms",
-      "label": "FAIL",
-      "lang": "ko",
-      "pattern": "\\bFAIL\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_canonical",
-      "group": "workspace_terms",
-      "label": "canonical",
-      "lang": "ko",
-      "pattern": "\\bcanonical\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_wonjang",
-      "group": "workspace_terms",
-      "label": "원장",
-      "lang": "ko",
-      "pattern": "원장",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_geiteu",
-      "group": "workspace_terms",
-      "label": "게이트",
-      "lang": "ko",
-      "pattern": "게이트",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_yeongsujeung",
-      "group": "workspace_terms",
-      "label": "영수증",
-      "lang": "ko",
-      "pattern": "영수증",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_ws_panjeong",
-      "group": "workspace_terms",
-      "label": "판정",
-      "lang": "ko",
-      "pattern": "판정",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 5,
-      "fix": "작업장 용어(원장·게이트·판정 등)를 독자용 표현으로 바꾸세요.",
-      "rationale": "출판 원고에 작업장 용어가 새지 않도록 0건 강제(필요 시 --allow-terms)."
-    },
-    {
-      "key": "ko_email_opener",
-      "group": "en_email",
-      "label": "메일 도입 상투어(바쁘신 중에)",
-      "lang": "ko",
-      "pattern": "(바쁘신\\s*(?:중에|와중에)\\s*(?:번거롭게|시간\\s*내어|연락\\s*주셔서|귀중한\\s*시간을))",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 16,
-      "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
-      "rationale": "메일 도입부 상투어를 첫 문단의 용건으로 대체.",
-      "modes": [
-        "email"
-      ]
-    }
+  "rationale": "Li, Zhu, Wu, Bao, Evans 2026(EMNLP, Narrative Flattening): 후학습이 주제 이동성·정서 보급·언어 다양성을 압축. Russell et al. 2026(StoryScope): 표면 문체 첨삭은 인과 선형성 같은 구조 선택을 바꾸지 않는다 — 문체 첨삭은 구조 검사기와 분리 실행한다. 세 지표(정서 극성 폭·주제 전환 유형 다양도·문장 첫머리 유형)는 warn 전용 초안이며, 정서 어휘 목록은 결정적 프록시다.",
+  "sources": [
+   "N-18",
+   "N-19"
   ],
-  "terms_en": [
-    {
-      "key": "en_delve",
-      "group": "en_cliche",
-      "label": "delve",
-      "lang": "en",
-      "pattern": "\\bdelv(?:e|es|ed|ing)\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(delve)."
-    },
-    {
-      "key": "en_meticulous",
-      "group": "en_cliche",
-      "label": "meticulous",
-      "lang": "en",
-      "pattern": "\\bmeticulous(?:ly)?\\b",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(meticulous)."
-    },
-    {
-      "key": "en_comprehensive",
-      "group": "en_cliche",
-      "label": "comprehensive",
-      "lang": "en",
-      "pattern": "\\bcomprehensive(?:ly)?\\b",
-      "free": 1,
-      "per_words": 1200,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(comprehensive, 밀도 상한)."
-    },
-    {
-      "key": "en_landscape",
-      "group": "en_cliche",
-      "label": "landscape",
-      "lang": "en",
-      "pattern": "\\blandscape\\b",
-      "free": 0,
-      "per_words": 1200,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(landscape)."
-    },
-    {
-      "key": "en_underscore",
-      "group": "en_cliche",
-      "label": "underscore",
-      "lang": "en",
-      "pattern": "\\bunderscor(?:e|es|ed|ing)\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(underscore)."
-    },
-    {
-      "key": "en_pivotal",
-      "group": "en_cliche",
-      "label": "pivotal",
-      "lang": "en",
-      "pattern": "\\bpivotal\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(pivotal)."
-    },
-    {
-      "key": "en_tapestry",
-      "group": "en_cliche",
-      "label": "tapestry",
-      "lang": "en",
-      "pattern": "\\btapestr(?:y|ies)\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_multifaceted",
-      "group": "en_cliche",
-      "label": "multifaceted",
-      "lang": "en",
-      "pattern": "\\bmultifaceted\\b",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_worth_noting",
-      "group": "en_cliche",
-      "label": "It is worth noting",
-      "lang": "en",
-      "pattern": "(\\b(?:it\\s+is|it's)\\s+worth\\s+noting\\b|\\bit\\s+is\\s+important\\s+to\\s+note\\b|\\bit\\s+should\\s+be\\s+noted\\s+that\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(It is worth noting)."
-    },
-    {
-      "key": "en_notably",
-      "group": "en_cliche",
-      "label": "notably",
-      "lang": "en",
-      "pattern": "\\bnotably\\b",
-      "free": 0,
-      "per_words": 1000,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_in_conclusion",
-      "group": "en_cliche",
-      "label": "In conclusion / In summary",
-      "lang": "en",
-      "pattern": "(\\bin\\s+conclusion\\b|\\bin\\s+summary\\b|\\bto\\s+summarize\\b|\\ball\\s+in\\s+all\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(In conclusion)."
-    },
-    {
-      "key": "en_furthermore",
-      "group": "en_cliche",
-      "label": "Furthermore/Moreover 도배",
-      "lang": "en",
-      "pattern": "\\b(?:furthermore|moreover)\\b",
-      "free": 1,
-      "per_words": 600,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(Furthermore/Moreover 도배, 밀도 상한)."
-    },
-    {
-      "key": "en_not_only_but_also",
-      "group": "en_cliche",
-      "label": "not only ... but also",
-      "lang": "en",
-      "pattern": "(\\bnot\\s+only\\b[^.!?\\n]{1,80}?\\bbut\\s+(?:also|too)\\b)",
-      "free": 0,
-      "per_words": 1500,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "사용자 영문 금지 목록(not only... but also)."
-    },
-    {
-      "key": "en_shed_light",
-      "group": "en_cliche",
-      "label": "shed light on",
-      "lang": "en",
-      "pattern": "(\\bshed(?:s|ding)?\\s+light\\s+on\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_plays_role",
-      "group": "en_cliche",
-      "label": "plays a crucial/pivotal/vital/key role",
-      "lang": "en",
-      "pattern": "(\\bplays?\\s+a\\s+(?:crucial|pivotal|vital|key)\\s+role\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_testament",
-      "group": "en_cliche",
-      "label": "a testament to",
-      "lang": "en",
-      "pattern": "(\\ba\\s+testament\\s+to\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_ever",
-      "group": "en_cliche",
-      "label": "ever-evolving/changing",
-      "lang": "en",
-      "pattern": "(\\bever[- ](?:evolving|changing|growing)\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_todays",
-      "group": "en_cliche",
-      "label": "in today's world/landscape/era",
-      "lang": "en",
-      "pattern": "(\\bin\\s+today'?s\\s+(?:world|landscape|era)\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_hype_hard",
-      "group": "en_cliche",
-      "label": "과장 수식(groundbreaking/revolutionary/game-changer...)",
-      "lang": "en",
-      "pattern": "(\\b(?:groundbreaking|ground-breaking|revolutionary|revolutioniz(?:e|es|ed|ing)|game[- ]chang(?:er|ing)|paradigm\\s+shift|unprecedented|transformative|cutting[- ]edge|world[- ]class|seamless)\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
-      "rationale": "사용자 영문 금지 목록(과장 수식)."
-    },
-    {
-      "key": "en_remarkable",
-      "group": "en_cliche",
-      "label": "과장 수식(remarkable/dramatically...)",
-      "lang": "en",
-      "pattern": "(\\b(?:remarkable|remarkably|dramatically|tremendously|extraordinarily)\\b)",
-      "free": 1,
-      "per_words": 1200,
-      "severity": "error",
-      "priority": 50,
-      "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
-      "rationale": "사용자 영문 금지 목록(remarkable 등 과장 수식)."
-    },
-    {
-      "key": "en_dive_into",
-      "group": "en_cliche",
-      "label": "dive into",
-      "lang": "en",
-      "pattern": "(\\bdive\\s+into\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_realm",
-      "group": "en_cliche",
-      "label": "in the realm of",
-      "lang": "en",
-      "pattern": "(\\bin\\s+the\\s+realm\\s+of\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_navigate",
-      "group": "en_cliche",
-      "label": "navigate the landscape/complexities",
-      "lang": "en",
-      "pattern": "(\\bnavigate\\s+(?:the\\s+)?(?:landscape|complexities|challenges|intricacies)\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "전형적 AI 상투어."
-    },
-    {
-      "key": "en_serves_as",
-      "group": "en_cliche",
-      "label": "serves/stands as a",
-      "lang": "en",
-      "pattern": "(\\b(?:serves?|stands?)\\s+as\\s+a\\b)",
-      "free": 1,
-      "per_words": 1200,
-      "severity": "warn",
-      "priority": 51,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "상투적 계사 구문(경고)."
-    },
-    {
-      "key": "en_wide_range",
-      "group": "en_cliche",
-      "label": "a wide range of",
-      "lang": "en",
-      "pattern": "(\\ba\\s+wide\\s+range\\s+of\\b)",
-      "free": 1,
-      "per_words": 800,
-      "severity": "warn",
-      "priority": 51,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "상투적 수량 표현(경고)."
-    },
-    {
-      "key": "en_robust",
-      "group": "en_cliche",
-      "label": "robust",
-      "lang": "en",
-      "pattern": "\\brobust\\b",
-      "free": 1,
-      "per_words": 800,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "과다 사용 시 차단(기술 용어로 1회 허용)."
-    },
-    {
-      "key": "en_crucial",
-      "group": "en_cliche",
-      "label": "crucial",
-      "lang": "en",
-      "pattern": "\\bcrucial\\b",
-      "free": 1,
-      "per_words": 1000,
-      "severity": "error",
-      "priority": 50,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "과다 사용 시 차단."
-    },
-    {
-      "key": "en_overall",
-      "group": "en_cliche",
-      "label": "overall",
-      "lang": "en",
-      "pattern": "\\boverall\\b",
-      "free": 1,
-      "per_words": 1000,
-      "severity": "warn",
-      "priority": 51,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "과다 사용 경고."
-    },
-    {
-      "key": "en_very",
-      "group": "en_cliche",
-      "label": "very",
-      "lang": "en",
-      "pattern": "\\bvery\\b",
-      "free": 2,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 51,
-      "fix": "과장 수식을 지우고 실제 결과·범위를 그대로 쓰세요.",
-      "rationale": "강조 부사 남발 경고."
-    },
-    {
-      "key": "en_email_hope_well",
-      "group": "en_cliche",
-      "label": "I hope this finds you well",
-      "lang": "en",
-      "pattern": "(\\bI\\s+hope\\s+this\\s+(?:email\\s+|message\\s+)?finds\\s+you\\s+well\\b|\\bI\\s+hope\\s+you(?:'re|\\s+are)\\s+(?:doing\\s+)?well\\b|\\bHope\\s+(?:this\\s+(?:email\\s+|message\\s+)?)?finds\\s+you\\s+well\\b|\\bHope\\s+you(?:'re|\\s+are)\\s+(?:doing\\s+)?well\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 15,
-      "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
-      "rationale": "사용자 영문 금지 목록(메일 도입 상투어)."
-    },
-    {
-      "key": "en_email_hesitate",
-      "group": "en_email",
-      "label": "please don't hesitate to reach out",
-      "lang": "en",
-      "pattern": "(\\b(?:please\\s+)?(?:do\\s+not|don'?t)\\s+hesitate\\s+to\\s+(?:reach\\s+out|contact|ask)\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 16,
-      "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
-      "rationale": "메일 상투어.",
-      "modes": [
-        "email"
-      ]
-    },
-    {
-      "key": "en_email_earliest",
-      "group": "en_email",
-      "label": "at your earliest convenience",
-      "lang": "en",
-      "pattern": "(\\bat\\s+your\\s+earliest\\s+convenience\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 16,
-      "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
-      "rationale": "메일 상투어.",
-      "modes": [
-        "email"
-      ]
-    },
-    {
-      "key": "en_email_reach_out",
-      "group": "en_email",
-      "label": "I wanted to reach out / touch base / circle back",
-      "lang": "en",
-      "pattern": "(\\bI\\s+wanted\\s+to\\s+reach\\s+out\\b|\\bjust\\s+(?:wanted\\s+to\\s+)?(?:check\\s+in|follow(?:ing)?\\s+up)\\b|\\btouch\\s+base\\b|\\bcircle\\s+back\\b)",
-      "free": 0,
-      "per_words": 0,
-      "severity": "error",
-      "priority": 16,
-      "fix": "메일 상투어를 지우고 용건·요청을 첫 문단에 바로 쓰세요.",
-      "rationale": "메일 상투어.",
-      "modes": [
-        "email"
-      ]
-    },
-    {
-      "key": "en_reach_out",
-      "group": "en_cliche",
-      "label": "reach out (남발)",
-      "lang": "en",
-      "pattern": "(\\breach\\s+out\\b)",
-      "free": 0,
-      "per_words": 500,
-      "severity": "warn",
-      "priority": 52,
-      "fix": "AI 상투어를 지우고 구체적 사실·수치로 바꾸세요.",
-      "rationale": "'reach out' 남발 경고."
-    }
-  ],
-  "contrastive_ko": [
-    "(?<!뿐만\\s)(?<!뿐)아니라",
-    "아닌\\s+[^.!?。\\n]{1,25}?(?:이다|이었다|였다)",
-    "(?:이|가)\\s*아니고",
-    "(?:이|가)\\s*아닌\\s+[가-힣A-Za-z0-9]{1,12}(?:이다|이었다|였다)"
-  ],
-  "contrastive_en": [
-    "\\bnot\\b[^.!?;:\\n]{1,70}?\\bbut\\b",
-    "\\b(?:is|are|was|were|does|do|did)\\s+not\\s+[^.!?;\\n]{1,50}?[;,]\\s+(?:but|rather)\\b",
-    ",\\s+not\\s+(?:a|an|the|just|only|merely)?\\s*[A-Za-z]",
-    "\\bnot\\s+only\\b[^.!?\\n]{1,80}?\\bbut\\s+(?:also|too)\\b"
-  ],
-  "contrastive_neutral_ko": [
-    "뿐만 아니라",
-    "뿐만아니라"
-  ],
-  "cut_last_ko": [
-    {
-      "name": "summary_connector",
-      "pattern": "^(?:따라서|그러므로|그런\\s*점에서|이로써|종합하면|요약하면|결론적으로|정리하면|결국|전체적으로|이처럼|이와\\s*같이)"
-    },
-    {
-      "name": "this_implies",
-      "pattern": "^(?:이는|이러한|이것은|이\\s*결과는)\\s*[^.!?。]{0,70}(?:시사한다|의미한다|함축한다|시사하는|보여\\s*준다|보여준다|알\\s*수\\s*있다|뜻한다)"
-    },
-    {
-      "name": "future_work",
-      "pattern": "(?:앞으로|향후|추후)\\s*(?:의)?\\s*(?:연구|과제|작업|보완)|(?:추가\\s*연구|후속\\s*연구)(?:가|는)?\\s*(?:필요|요구|있어야)"
-    },
-    {
-      "name": "remains_limitation",
-      "pattern": "(?:한계|과제|숙제)로\\s*남는다"
-    },
-    {
-      "name": "importance_claim",
-      "pattern": "(?:중요성을|가치를|의의를)\\s*(?:강조|시사|보여|확인)|\\S+할\\s*필요가\\s*있다\\.?$"
-    },
-    {
-      "name": "useful_promise",
-      "pattern": "(?:기대할\\s*수\\s*있다|유용할\\s*(?:것으로\\s*보인다|수\\s*있다)|의의가\\s*있다|시사하는\\s*바가\\s*크다)"
-    },
-    {
-      "name": "caveat_however",
-      "pattern": "^(?:그러나|하지만|다만),?\\s*(?:추가|후속|향후|더\\s*많은)"
-    }
-  ],
-  "cut_last_en": [
-    {
-      "name": "summary_connector",
-      "pattern": "^(?:therefore|thus|hence|in summary|overall|taken together|in conclusion|collectively|ultimately|in short|in brief)\\b"
-    },
-    {
-      "name": "significance_claim",
-      "pattern": "\\b(?:highlights?|underscores?|emphasizes?|demonstrates?|shows?|reveals?)\\s+(?:the\\s+)?(?:importance|significance|potential|value|need)\\b"
-    },
-    {
-      "name": "this_shows",
-      "pattern": "^(?:this|these|it)\\b[^.]{0,70}\\b(?:highlights?|underscores?|emphasizes?|suggests?|demonstrates?|shows?)\\b"
-    },
-    {
-      "name": "future_work",
-      "pattern": "\\bfuture\\s+(?:work|research|studies|efforts)\\b|\\bfurther\\s+(?:work|research|study)\\s+(?:should|is\\s+needed|will)\\b"
-    },
-    {
-      "name": "open_question",
-      "pattern": "\\b(?:remains?|leaves?)\\s+(?:an?\\s+)?(?:open|important|unanswered)\\s+(?:question|issue|direction|problem)\\b"
-    },
-    {
-      "name": "paves_the_way",
-      "pattern": "\\bpaves?\\s+the\\s+way\\b"
-    },
-    {
-      "name": "useful_promise",
-      "pattern": "\\b(?:may|can|could)\\s+(?:serve|offer|provide)\\s+(?:a\\s+)?(?:useful|valuable|promising|new)\\b"
-    }
-  ],
-  "closing_functions_ko": [
-    {
-      "name": "QUESTION",
-      "pattern": "\\?\\s*[\"\\'”’)\\]]*$"
-    },
-    {
-      "name": "ACTION",
-      "pattern": "(?:하시기\\s*바랍니다|하십시오|하세요|해\\s*주(?:세요|시기)|확인하(?:시|세|기|세요)|신청하(?:시|세|기|세요)|참관하|제출하|문의하|방문하|살펴보(?:시|세|기)|기억하|해야\\s*(?:합니다|한다)|필요가\\s*있다)"
-    },
-    {
-      "name": "LIMITATION",
-      "pattern": "(?:할\\s*수(?:는|도)?\\s*없|수(?:는|도)?\\s*없(?:습니다|다)|될\\s*수\\s*있(?:습니다|다)|과도한\\s*단순화|근거가\\s*부족|한계(?:가|를|로)|유보|미정|아직\\s*(?:확정|정해|알려)|알려지지\\s*않|확인되지\\s*않|불확실|단정하(?:기|지)|해석에\\s*주의|주의가\\s*필요)"
-    },
-    {
-      "name": "TRANSITION",
-      "pattern": "(?:앞으로|향후|추후|다음\\s*(?:해|단계|절|주)|이어질\\s*(?:계획|것)|계획이(?:다|습니다)|예정|전환(?:되|됩|이다)|기대(?:할|되|됩)|뒤를\\s*잇)"
-    },
-    {
-      "name": "SUMMARY",
-      "pattern": "(?:^|,\\s*)(?:따라서|그러므로|종합하면|요약하면|결론적으로|이처럼|이와\\s*같이|결국|전체적으로)|(?:시사한다|의미한다|뜻한다)"
-    },
-    {
-      "name": "INTERPRETATION",
-      "pattern": "(?:기인|때문이(?:다|었)|뿐이(?:다|었다|었을)|순간이(?:다|었다|었을)|의의|가치가|의미가|보여\\s*준다|보여준다|해석(?:되|됩)|판단(?:되|됩))"
-    },
-    {
-      "name": "RESULT",
-      "pattern": "(?:관찰|확인|기록|측정|제공|진행)(?:되었습니다|되었다|됐습니다|됐다|됩니다|된다)[.!?。]?$|나타났(?:다|습니다)[.!?。]?$|나타나(?:다|습니다)[.!?。]?$|열립니다?[.!?。]?$|있었다[.!?。]?$"
-    }
-  ],
-  "connectives_ko": [
-    {
-      "key": "그러나",
-      "label": "그러나/하지만",
-      "pattern": "^(?:그러나|하지만)"
-    },
-    {
-      "key": "그런데",
-      "label": "그런데",
-      "pattern": "^그런데"
-    },
-    {
-      "key": "따라서",
-      "label": "따라서/그러므로",
-      "pattern": "^(?:따라서|그러므로)"
-    },
-    {
-      "key": "또한",
-      "label": "또한",
-      "pattern": "^또한"
-    },
-    {
-      "key": "그리고",
-      "label": "그리고",
-      "pattern": "^그리고"
-    },
-    {
-      "key": "반면",
-      "label": "반면",
-      "pattern": "^반면(?:에|해서|하여)?"
-    },
-    {
-      "key": "한편",
-      "label": "한편",
-      "pattern": "^한편"
-    },
-    {
-      "key": "즉",
-      "label": "즉",
-      "pattern": "^즉(?=[\\s,])"
-    },
-    {
-      "key": "특히",
-      "label": "특히",
-      "pattern": "^특히"
-    },
-    {
-      "key": "결국",
-      "label": "결국",
-      "pattern": "^결국"
-    },
-    {
-      "key": "나아가",
-      "label": "나아가/더욱이/게다가/아울러",
-      "pattern": "^(?:나아가|더욱이|게다가|아울러)"
-    },
-    {
-      "key": "예컨대",
-      "label": "예컨대",
-      "pattern": "^예컨대"
-    },
-    {
-      "key": "이처럼",
-      "label": "이처럼/이와 같이",
-      "pattern": "^(?:이처럼|이와\\s*같이)"
-    },
-    {
-      "key": "그래서",
-      "label": "그래서",
-      "pattern": "^그래서"
-    },
-    {
-      "key": "먼저",
-      "label": "먼저/우선",
-      "pattern": "^(?:먼저|우선)"
-    },
-    {
-      "key": "다음으로",
-      "label": "다음으로/이어서",
-      "pattern": "^(?:다음으로|이어서)"
-    },
-    {
-      "key": "무엇보다",
-      "label": "무엇보다",
-      "pattern": "^무엇보다"
-    },
-    {
-      "key": "마지막으로",
-      "label": "마지막으로",
-      "pattern": "^마지막으로"
-    }
-  ],
-  "lexical_tick": {
-    "min_length_ko": 2,
-    "min_length_en": 4,
-    "particle_pattern": "(?:에서도|에서|에게|으로|에는|에도|까지|부터|보다|처럼|하고|이나|라도|은|는|이|가|을|를|에|로|와|과|도|만|의)$",
-    "stopwords": [
-      "그리고",
-      "그러나",
-      "하지만",
-      "따라서",
-      "그러므로",
-      "또한",
-      "그런데",
-      "반면",
-      "한편",
-      "특히",
-      "결국",
-      "이것",
-      "그것",
-      "저것",
-      "여기",
-      "거기",
-      "우리",
-      "우리들",
-      "자신",
-      "자신들",
-      "모두",
-      "각각",
-      "대부분",
-      "위한",
-      "대한",
-      "통해",
-      "따라",
-      "경우",
-      "때문",
-      "것들",
-      "등등",
-      "있다",
-      "없다",
-      "한다",
-      "된다",
-      "이다",
-      "아니다",
-      "같다",
-      "보다",
-      "위해",
-      "대해",
-      "관해",
-      "및",
-      "또는",
-      "등",
-      "이",
-      "그",
-      "저",
-      "것",
-      "수",
-      "때",
-      "곳",
-      "점",
-      "바",
-      "데",
-      "줄",
-      "듯",
-      "채",
-      "뿐",
-      "만큼",
-      "동안",
-      "사이",
-      "앞",
-      "뒤",
-      "위",
-      "아래",
-      "안",
-      "밖",
-      "어디",
-      "누구",
-      "무엇",
-      "어떤",
-      "무슨",
-      "어느",
-      "있고",
-      "하고",
-      "하는",
-      "되는",
-      "이는",
-      "그런",
-      "이러한",
-      "있습니다",
-      "없습니다",
-      "합니다",
-      "됩니다",
-      "입니다",
-      "이었다",
-      "있었다",
-      "했다",
-      "이지만",
-      "그래서",
-      "이런",
-      "저런",
-      "그렇다",
-      "그때",
-      "어느새",
-      "아직",
-      "이제",
-      "다시",
-      "한번",
-      "서로",
-      "모든",
-      "어떻게",
-      "왜냐하면",
-      "the",
-      "and",
-      "that",
-      "with",
-      "this",
-      "from",
-      "have",
-      "were",
-      "which",
-      "their",
-      "there",
-      "would",
-      "could",
-      "about",
-      "into",
-      "than",
-      "then",
-      "when",
-      "what",
-      "also",
-      "only",
-      "more",
-      "been",
-      "being",
-      "such",
-      "each",
-      "other",
-      "some",
-      "very",
-      "much",
-      "many",
-      "most",
-      "these",
-      "those",
-      "they",
-      "them",
-      "your",
-      "our",
-      "its",
-      "has",
-      "was",
-      "are",
-      "for",
-      "but",
-      "not",
-      "you",
-      "all",
-      "can",
-      "will",
-      "one",
-      "two",
-      "three",
-      "four",
-      "five",
-      "같은",
-      "있는",
-      "없는",
-      "되는지",
-      "이후",
-      "이전",
-      "때문에",
-      "그래야",
-      "오히려",
-      "다만",
-      "비록",
-      "만약",
-      "그러면",
-      "그렇지만",
-      "그럼",
-      "그러니까"
-    ]
-  },
-  "hedge_ko": "가능성이\\s*(?:있|높|낮|크)|일\\s*수\\s*있|로\\s*보인다|으로\\s*보인다|듯하다|듯싶다|여겨진다|추정된다|것으로\\s*보인|수\\s*있을\\s*것으로\\s*보",
-  "hedge_en": "\\b(?:may|might|could|possibly|perhaps|likely|unlikely|presumably|suggests?|suggested|seems?|appears?|tends?\\s+to|potentially|arguably)\\b",
-  "su_can": "(?:할|될|볼|알|둘|낼|줄일|쓸|만들|가질|얻을|이룰|피할|막을|풀|고를|잡을|지킬|설명할|말할|남길|더할|바꿀)\\s*수\\s*있|수\\s*있(?:다|습니다)\\.?$",
-  "jeok": {
-    "pattern": "(?<![가-힣])([가-힣]{2,}적)(?=(?:인|으로|이며|이다|이어|하게|으로서))",
-    "whitelist_prefix": [
-      "목적"
-    ],
-    "free": 2,
-    "per_words": 500,
-    "ratio_fail": 0.2,
-    "rationale": "사용자 문체 규칙 ⑧·slop_lint: '~적' 남발은 AI 평탄 문체의 대표 신호."
-  },
-  "anaphora": {
-    "subject_pattern": "^(?:이는|이것은|그것은|이\\s*점은|이\\s*사실은|이\\s*결과는|이\\s*과정은|이러한\\s*(?:점|사실|결과|특징|양상|변화)은|이와\\s*같은\\s*(?:점|사실|결과)은|그는|그녀는|그들은|이들은|그것이|이것이|이들이|그\\s*(?:답|이유|방법|해법|결과|차이|원인)은)",
-    "predicate_pattern": "(?:이다|아니다|의미한다|시사한다|보여\\s*준다|보여준다|함축한다|뜻한다|중요하다|필요하다|가능하다|당연하다|분명하다|마땅하다|어렵다|쉽다|크다|작다|맞다|틀리다|옳다|그렇다)$",
-    "max_tokens": 16,
-    "rationale": "사용자 문체 규칙 ④: 앞 문장의 말을 지시어로만 가리키는 짧은 문장은 끊김을 만든다."
-  },
-  "intro_background": [
-    {
-      "name": "ko_recent",
-      "pattern": "^(?:최근|오늘날|현대|우리\\s*사회는|세계는\\s*지금|4차\\s*산업혁명|정보화\\s*시대|인공지능(?:의|\\s*기술의)?\\s*(?:발달|발전|보급)|과학\\s*기술의\\s*(?:급속한\\s*)?발달|급변하는\\s*(?:시대|사회|환경)|빠르게\\s*변화하는)"
-    },
-    {
-      "name": "en_recent",
-      "ignorecase": true,
-      "pattern": "^(?:In\\s+recent\\s+years|Nowadays|In\\s+today'?s|With\\s+the\\s+rapid\\s+(?:development|advancement)|The\\s+rapid\\s+(?:development|advancement)|Artificial\\s+intelligence\\s+has\\s+(?:revolutionized|transformed))"
-    }
-  ],
-  "deferral": [
-    {
-      "name": "ko_defer",
-      "pattern": "(?:뒤에서|뒤쪽에서|후반부에서|뒷부분에서|마지막\\s*(?:절|장|부분)에서|결론\\s*(?:부분|절)에서|다음\\s*(?:절|장)에서|추후)[^.!?\\n]{0,20}?(?:다루|살펴|논의|제시|정리|밝히|규명)(?:겠다|겠습니다|한다|할\\s*것이다|하겠다)?"
-    },
-    {
-      "name": "ko_curiosity",
-      "pattern": "(?:궁금증|의문|질문)(?:을|이)?\\s*(?:남겨|안고|던지)"
-    },
-    {
-      "name": "ko_answer_later",
-      "pattern": "(?:문제|질문)에\\s*대한\\s*(?:답|해답)은\\s*(?:뒤에서|나중에|마지막에)"
-    },
-    {
-      "name": "en_defer",
-      "ignorecase": true,
-      "pattern": "\\b(?:will\\s+be\\s+(?:discussed|addressed|explored|presented)\\s+(?:later|in\\s+(?:Section|the\\s+next))|is\\s+(?:left|deferred)\\s+to\\s+(?:Section|later))\\b"
-    }
-  ],
-  "conclusion_markers": "결론적으로|요약하자면|정리하면|종합하면|In conclusion|In summary|To summarize",
-  "workspace_allow_default": []
+  "source_urls": [
+   "https://aclanthology.org/2026.emnlp-main.2433/",
+   "https://arxiv.org/abs/2604.03136"
+  ]
+ }
 }
