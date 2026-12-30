@@ -640,11 +640,19 @@ def _max_control_nesting(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[in
 
     def rec(node: ast.AST, depth: int) -> int:
         best = depth
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and child is not fn:
-                continue
-            d = depth + 1 if isinstance(child, CTRL) else depth
-            best = max(best, rec(child, d))
+        for field_name, value in ast.iter_fields(node):
+            children = value if isinstance(value, list) else [value]
+            for child in children:
+                if not isinstance(child, ast.AST):
+                    continue
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and child is not fn:
+                    continue
+                if field_name == "orelse" and isinstance(node, ast.If) and isinstance(child, ast.If):
+                    # `elif` is parsed as a lone If inside the parent If's orelse: one ladder, same level.
+                    best = max(best, rec(child, depth))
+                    continue
+                d = depth + 1 if isinstance(child, CTRL) else depth
+                best = max(best, rec(child, d))
         return best
 
     for stmt in fn.body:
