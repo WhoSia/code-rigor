@@ -289,6 +289,24 @@ class GateG5SecretOrUnsafe(unittest.TestCase):
         fs = gates_for(src)
         self.assertTrue(has(fs, "G5_SECRET_OR_UNSAFE", "warning"))
 
+    def test_js_regex_exec_is_not_dynamic_eval(self):
+        for line in ("const m = re.exec(line);\n", "const m = /ab/.exec(line);\n"):
+            fs = gates_for(line, ext=".ts" if "re.exec" in line else ".js")
+            self.assertFalse(has(fs, "G5_SECRET_OR_UNSAFE"), line)
+
+    def test_js_bare_eval_still_error(self):
+        fs = gates_for("const v = eval(expr);\n", ext=".js")
+        self.assertTrue(has(fs, "G5_SECRET_OR_UNSAFE", "error"))
+        self.assertEqual(len([f for f in fs if f.gate == "G5_SECRET_OR_UNSAFE"]), 1)
+
+    def test_js_literal_eval_is_clean(self):
+        fs = gates_for("const v = eval('1 + 1');\n", ext=".js")
+        self.assertFalse(has(fs, "G5_SECRET_OR_UNSAFE"))
+
+    def test_non_js_member_exec_still_error(self):
+        fs = gates_for("Process p = Runtime.getRuntime().exec(cmd);\n", ext=".java")
+        self.assertTrue(has(fs, "G5_SECRET_OR_UNSAFE", "error"))
+
 
 class GateG6Contract(unittest.TestCase):
     def test_public_function_without_contract_warning(self):
