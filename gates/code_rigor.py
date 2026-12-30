@@ -675,6 +675,7 @@ def _max_control_nesting(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[in
 # ---------------------------------------------------------------- brace-language / SQL text gates
 
 _SIMPLE_ELEM_RE = re.compile(r"^\s*(?:[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|true|false|null|None|'[^']*'|\"[^\"]*\")\s*$")
+JS_SCRIPT_EXTENSIONS = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts")
 _ITER_METHOD_SUFFIX_RE = re.compile(r"(?:\.(?:iter|iter_mut|into_iter|enumerate|rev|keys|values|entries|chars|clone)\(\))+$")
 
 
@@ -958,11 +959,19 @@ def _brace_language_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Find
         findings.append(_mk("G2_ERROR_SWALLOW", "error", path, line_no,
                             "Empty catch block swallows an error.",
                             "Log the error and rethrow or return an explicit failure."))
+    is_js = path.lower().endswith(JS_SCRIPT_EXTENSIONS)
     for i, code in enumerate(cleaned, 1):
-        if re.search(r"\b(eval|exec)\s*\(", code) and not re.search(r"eval\s*\(\s*['\"]", code):
+        literal_eval = re.search(r"eval\s*\(\s*['\"]", code)
+        for m in re.finditer(r"(?<![\w$])(eval|exec)\s*\(", code):
+            name = m.group(1)
+            if name == "eval" and literal_eval:
+                continue
+            if name == "exec" and is_js and code[:m.start()].rstrip().endswith("."):
+                continue  # `regex.exec(str)` is a RegExp method in JS-family files, not dynamic eval
             findings.append(_mk("G5_SECRET_OR_UNSAFE", "error", path, i,
                                 "Dynamic eval/exec call.",
                                 "Replace with a parser or validated dispatch table."))
+            break
         if re.search(r"verify\s*:\s*false|rejectUnauthorized\s*:\s*false", code):
             findings.append(_mk("G5_SECRET_OR_UNSAFE", "error", path, i,
                                 "TLS verification disabled.",
