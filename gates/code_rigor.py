@@ -368,7 +368,12 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
                                             "Apply least privilege: 0o600 for secrets, 0o644 for data, 0o755 for executables."))
 
     # G6/G7: contracts and complexity budgets
+    visited_fns: set[int] = set()
+
     def visit_function(fn: ast.FunctionDef | ast.AsyncFunctionDef, top_level: bool) -> None:
+        if id(fn) in visited_fns:
+            return
+        visited_fns.add(id(fn))
         args = fn.args
         n_params = len([a for a in args.args + args.posonlyargs + args.kwonlyargs if a.arg not in ("self", "cls")])
         n_params += 1 if args.vararg else 0
