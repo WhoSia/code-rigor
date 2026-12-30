@@ -62,7 +62,7 @@ Full citations and adoptable reading: `references/classics.md`.
 | `G4_SQL_UNSAFE` | interpolated SQL; DELETE/UPDATE without WHERE; `SELECT *`; table without PK | error / warning | parameterized query; explicit WHERE; list columns |
 | `G5_SECRET_OR_UNSAFE` | secret-like literal; `verify=False`; home absolute path; `eval`/`exec` dynamic; `0o777`; `shell=True` | error / warning | env/vault; TLS on; config root; literal parser; least privilege |
 | `G6_CONTRACT_MISSING` | public function with no docstring, no guard, no types | warning | write contract first (docstring + hints + assert/raise) |
-| `G7_COMPLEXITY_BUDGET` | function >50 lines; >4 nesting; >6 params | warning | split on boundaries; guard clauses; param object |
+| `G7_COMPLEXITY_BUDGET` | function >50 lines; >4 nesting (`elif` ladder = one level); >6 params | warning | split on boundaries; guard clauses; param object |
 | `G8_TREE_ENTROPY` | `check-tree` only: root fan-out >15; no entry point; 2+ archive buckets; NFD names; case collisions; duplicate filenames; same-page/similar-title different-md5 scan candidates (manifest) | error / warning | 00-90 buckets; 00_INDEX.md; single 90_ARCHIVE; NFC rename; cross-check page_count + perceptual_hash + sample_ocr_digest |
 
 Thresholds are data: override with `--config thresholds.json` (`max_function_lines`, `max_nesting_depth`, `max_params`, `loop_depth_error`, `min_secret_length`, `brief_limit`, `text_limit`, `constant_loop_max`, `max_fanout`, `tree_title_similarity`). Directory mode scans `.py .sql .js .jsx .mjs .cjs .ts .tsx .mts .cts .go .rs .java .kt .rb .c .h .cpp .hpp .cs .sh`.
@@ -157,7 +157,7 @@ A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `co
 
 - `gates/code_rigor.py` — the checker for G1–G7 plus CLI dispatch (`check`, `check-tree`, `list`, `selftest`); stdlib only, read-only.
 - `gates/tree_entropy.py` — G8_TREE_ENTROPY (`check-tree`): directory walk, tree manifest parser, layout/scan-dedup checks.
-- `tests/test_code_rigor.py` — 128 unit tests. `python3 -m unittest discover -s tests`.
+- `tests/test_code_rigor.py` — 144 unit tests. `python3 -m unittest discover -s tests`.
 - `tests/fixtures/g8/` — messy and clean tree manifests (`lab_messy.json` = 5 errors + 3 warnings, `lab_clean.json` = 0 findings).
 - `evals/` — before/after fixtures, `run_eval.py` (7 errors → 0), `trigger_check.py` (12/12).
 - `tools/jev-router/` — TypeScript strict candidate router (zero runtime deps) + compiled `dist/` + 31 tests.

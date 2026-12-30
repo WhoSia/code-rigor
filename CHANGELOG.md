@@ -18,9 +18,18 @@ All notable changes to code-rigor are recorded here. The format follows Keep a C
 - Tests: 97 → 128 (`tests/test_code_rigor.py`), fixtures `tests/fixtures/g8/lab_messy.json` (5 errors + 3 warnings) and `lab_clean.json` (0 findings).
 - Docs: `G8_TREE_ENTROPY` usage, the 00-90 lab tree spec (`00_INDEX / 01_ACTIVE / 02_EVIDENCE / 03_DATA_IMMUTABLE / 90_ARCHIVE`, fan-out <= 15), and the feedback-based harness strengthening loop (observe failure → add deterministic gate/test → reuse zero-token path) in `skills/code-rigor/SKILL.md`, `README.md` and `skills/code-rigor/references/ko.md`.
 
+### Fixed
+
+- **G7 counted an `if/elif/.../else` ladder as 5+ nesting levels.** `elif` is parsed as a lone `If` in the parent `If`'s `orelse`; that sibling branch now keeps the parent's depth, so ordinary dispatch chains stop warning while `if`s nested inside a branch body still raise the depth. Dogfood of `gates/` drops 7 → 6 warnings.
+- **G7 emitted duplicate findings for nested functions.** `visit_function` recursed into every descendant found by `ast.walk` and so visited a function once per ancestor path (exponential for deeper nesting); each function node is now visited once.
+- **G1 missed loops inside Python `match` case bodies.** The explicit nesting walk pushed `body`/`orelse`/`finalbody` and exception-handler bodies only; `match` case bodies are now pushed at the match's own depth (a case is a branch, not a loop).
+- **G4 matched SQL keywords as `" WHERE "` / `" FROM "` / `" SET "` (single spaces).** A multi-line SQL string whose `WHERE` sat on the next line was a false error, and a multi-line `SELECT *` was missed. Keyword checks now use `\b` word boundaries with trailing whitespace (`\bWHERE\b`, `\b(FROM|SET)\s+`, `\bFROM\s+`); the `.sql` file gate splits the file into `;`-terminated statements (`--` comments dropped) and reports at the statement's first line.
+- **G5 flagged `regex.exec(str)` in JS/TS as a dynamic eval error.** In JS-family files a member `.exec(` call is the `RegExp` method and is skipped; bare `eval`/`exec`, the literal-`eval` exclusion, and `.exec(` in other brace languages (e.g. Java `Runtime.exec`) still fire.
+- Tests: `tests/test_code_rigor.py` 128 → 144 (161 with the 17 `tests/test_code_xray.py` cases).
+
 ### Unchanged
 
-- `check` (G1–G7) behaviour and all 97 pre-existing tests; `selftest` now also asserts G8 fires on a 16-entry flat root.
+- `check` keeps the same seven gates and thresholds (G8 ships only behind `check-tree`); all 97 v0.2.0 tests still pass unchanged (the Fixed entries above add regression tests only); `selftest` now also asserts G8 fires on a 16-entry flat root.
 
 ## [0.2.0] — 2026-12-26
 

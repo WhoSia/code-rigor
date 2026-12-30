@@ -114,6 +114,7 @@ Pairs whose `perceptual_hash` and `sample_ocr_digest` both differ are proven dif
 ## What's new (unreleased)
 
 - **`G8_TREE_ENTROPY`** (`check-tree <dir|manifest.json>`): directory/archive layout gate — `root_fanout` (<=15), `missing_entry`, `dup_archive`, `nfd_drift`, `name_collision` / `dup_filename`, and `scan_dup_candidate` (different `md5`, same `page_count` or similar title → cross-check `page_count` + `perceptual_hash` + `sample_ocr_digest`). New module `gates/tree_entropy.py`; report schema enum includes `G8_TREE_ENTROPY`; 31 new tests (97 → 128) with `tests/fixtures/g8/` manifests.
+- **Gate edge-case fixes** (see `CHANGELOG.md` → Fixed): G7 counts an `elif` ladder as one nesting level and reports each nested function once; G1 counts loops inside `match` case bodies; G4 matches SQL keywords across multi-line statements (Python strings and `.sql` files); G5 no longer reports JS/TS `regex.exec(...)` as dynamic eval.
 
 ## What's new in 0.2.0
 
@@ -182,7 +183,7 @@ $ python3 evals/trigger_check.py
 trigger_check: 12/12 (pos 6/6, neg 6/6)
 
 $ python3 -m unittest discover -s tests
-Ran 128 tests ... OK
+Ran 161 tests ... OK
 
 $ cd tools/jev-router && npm install && npm test   # dev only: typescript + @types/node
 # tests 31 / pass 31 / fail 0
@@ -195,7 +196,7 @@ skills/code-rigor/SKILL.md            portable Agent Skill (frontmatter follows 
 skills/code-rigor/references/         classics.md (verified reading list) · ko.md (Korean summary)
 gates/code_rigor.py                   the checker (stdlib only, read-only) + check-tree dispatch
 gates/tree_entropy.py                 G8_TREE_ENTROPY: directory/manifest tree layout gate
-tests/test_code_rigor.py              128 unittest cases
+tests/test_code_rigor.py              144 unittest cases
 tests/fixtures/g8/                    lab_messy.json (5 errors + 3 warnings) · lab_clean.json (0 findings)
 evals/                                before/after fixtures, run_eval.py, trigger_check.py, cases/trigger.json
 schemas/gate_report.schema.json       JSON Schema for --format json
@@ -221,7 +222,7 @@ LICENSE                               MIT
 
 ## Dogfooding
 
-`python3 gates/code_rigor.py check gates/` → **0 errors, 7 warnings** (G7: the single-file checker is large; splitting is v0.3 work; `gates/tree_entropy.py` is clean). AST-walk loops are acknowledged with the documented `# code-rigor: ignore-file G1_NESTED_SCAN — …` directive.
+`python3 gates/code_rigor.py check gates/` → **0 errors, 6 warnings** (G7: the single-file checker is large; splitting is v0.3 work; `gates/tree_entropy.py` is clean). AST-walk loops are acknowledged with the documented `# code-rigor: ignore-file G1_NESTED_SCAN — …` directive.
 
 ## Attribution & license
 
