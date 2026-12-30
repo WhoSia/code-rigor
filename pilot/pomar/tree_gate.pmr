@@ -1,0 +1,27 @@
+// G8_TREE_ENTROPY root fan-out gate, ported from gates/tree_entropy.py
+// (default max_fanout = 15: a root with more top-level entries is an error).
+
+let MAX_FANOUT = 15
+
+// Same exit-code contract as gates/code_rigor.py: 0 pass, 1 finding.
+fn root_fanout_exit(entries: int) -> int {
+    if entries > MAX_FANOUT {
+        return 1
+    }
+    return 0
+}
+
+fn root_fanout_message(entries: int) -> Str {
+    return if entries > MAX_FANOUT then "G8_TREE_ENTROPY root_fanout" else "clean"
+}
+
+fn main() {
+    let sample = [4]int[3, 15, 16, 40]
+    let mut failing = 0
+    for index, entries in sample {
+        let code = root_fanout_exit(entries)
+        println("root[", index, "] entries=", entries, " -> ", root_fanout_message(entries), " (exit ", code, ")")
+        set failing += if code != 0 then 1 else 0
+    }
+    println("failing roots: ", failing)
+}

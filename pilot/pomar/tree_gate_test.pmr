@@ -1,0 +1,15 @@
+fn test_zero_entries_pass() {
+    assert(root_fanout_exit(0) == 0)
+}
+
+fn test_fanout_at_limit_passes() {
+    assert(root_fanout_exit(15) == 0)
+}
+
+fn test_one_over_limit_fails() {
+    assert(root_fanout_exit(16) == 1)
+}
+
+fn test_large_fanout_fails() {
+    assert(root_fanout_exit(90) == 1)
+}
