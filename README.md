@@ -159,6 +159,10 @@ The fixed order (never reordered, never weighted):
 
 A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `composite_score`, `weighted_sum`, ...) anywhere in the input is **rejected** (exit 2). Full docs: `tools/jev-router/README.md`.
 
+## code_xray — deterministic code map (zero LLM tokens)
+
+`tools/code_xray/code_xray.py` builds a one-screen ranked map of a repository: symbols from Python `ast` (fidelity `AST`) and Rust/JS/TS structural regex parsers (fidelity `structural-regex`), a directed import / resolved-call / path-reference graph, git churn and temporal co-change coupling, and a deterministic personalized PageRank. Output is a human table (`file:line`, `rank`, `fan_in`, `fan_out`, `churn`, `est_tokens = bytes/4`) or compact JSON (`schema code_xray/v1`). `tools/code_xray/bench_empirical.py` holds out the last 10 multi-file commits of a repository and measures leak-free Hit@5/10 and Recall@5/10 against size and grep baselines. Docs and the measured receipt: `tools/code_xray/README.md`, `tools/code_xray/BENCHMARK_RECEIPT_2026-12-30.md`.
+
 ## Eight pillars, not one book
 
 Data structures & algorithms · relational theory & SQL · Hoare logic, contracts & formal methods · modularity & design · compilers, parsing & grammars · distributed systems & consistency · theory of computation & information theory · security & reliability.
@@ -197,6 +201,8 @@ evals/                                before/after fixtures, run_eval.py, trigge
 schemas/gate_report.schema.json       JSON Schema for --format json
 schemas/decision_ledger.schema.json   JSON Schema for jev-router records
 tools/jev-router/                     TypeScript strict router (zero runtime deps) + compiled dist + 31 tests
+tools/code_xray/                      deterministic static map, dependency graph, git co-change ranker + leak-free benchmark
+tests/test_code_xray.py               17 unittest cases for code_xray
 adapters/mcp-hub/                     thin wrapper pointer; see MCP_HUB_ADAPTER_SPEC.md
 CHANGELOG.md                          release notes
 THIRD_PARTY_NOTICES.md                adopted ideas, licenses, attribution
