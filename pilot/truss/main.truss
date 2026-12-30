@@ -1,0 +1,44 @@
+// code-rigor G7_COMPLEXITY_BUDGET in Truss 1.0.0 (bootstrap compiler).
+// Contracts with `requires` / `ensures` / `terminates` are proved by
+// `truss check` for every admitted input, not just tested inputs.
+
+const MAX_FUNCTION_LINES: UInt32 = 50
+
+// Headroom left in a complexity budget. The contract makes the subtraction
+// safe: callers must prove `used <= limit`, and `terminates` makes the
+// checker prove the subtraction cannot trap.
+function budget_headroom(limit: UInt32, used: UInt32) -> UInt32
+    requires used <= limit
+    ensures result == limit - used
+    terminates
+{
+    limit - used
+}
+
+// Same exit-code contract as gates/code_rigor.py: 0 clean, 1 errors
+// (or warnings under --strict). `ensures result <= 1` is proved for all inputs.
+function gate_exit(errors: UInt32, warnings: UInt32, strict: Bool) -> UInt8
+    ensures result <= 1
+    terminates
+{
+    if errors > 0 {
+        1
+    } else if strict and warnings > 0 {
+        1
+    } else {
+        0
+    }
+}
+
+function main() -> UInt8 {
+    let left = budget_headroom(MAX_FUNCTION_LINES, 18)
+    proof { assert left == 32 }
+    if gate_exit(0, 3, true) == 1
+        and gate_exit(0, 3, false) == 0
+        and gate_exit(1, 0, false) == 1
+    {
+        0
+    } else {
+        1
+    }
+}
