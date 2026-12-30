@@ -254,6 +254,11 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
             for h in getattr(node, "handlers", []) or []:
                 for k in h.body:
                     work.append((k, new_depth, new_chain, new_bound))
+            if isinstance(node, ast.Match):
+                # A match branch is not a loop, but loops inside a case body still nest like any other branch.
+                for case in node.cases:
+                    for k in case.body:
+                        work.append((k, new_depth, new_chain, new_bound))
     # de-duplicate G1 findings by (line, message), merging loop-chain lines for suppression
     seen_idx: dict[tuple[int, str], int] = {}
     deduped: list[Finding] = []
