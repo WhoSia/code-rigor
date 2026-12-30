@@ -289,6 +289,40 @@ class GateG7ComplexityBudget(unittest.TestCase):
         fs = gates_for(src)
         self.assertFalse(has(fs, "G7_COMPLEXITY_BUDGET", "warning"))
 
+    def test_elif_ladder_is_one_nesting_level(self):
+        src = ("def f(x):\n"
+               "    \"\"\"Doc.\"\"\"\n"
+               "    if x == 1:\n"
+               "        a = 1\n"
+               "    elif x == 2:\n"
+               "        a = 2\n"
+               "    elif x == 3:\n"
+               "        a = 3\n"
+               "    elif x == 4:\n"
+               "        a = 4\n"
+               "    elif x == 5:\n"
+               "        a = 5\n"
+               "    else:\n"
+               "        a = 0\n"
+               "    return a\n")
+        fs = gates_for(src)
+        self.assertFalse(has(fs, "G7_COMPLEXITY_BUDGET", "warning"))
+
+    def test_if_nested_in_elif_body_still_warns(self):
+        src = ("def f(a, b, c, d, e):\n"
+               "    \"\"\"Doc.\"\"\"\n"
+               "    if a:\n"
+               "        return 0\n"
+               "    elif b:\n"
+               "        if c:\n"
+               "            if d:\n"
+               "                if e:\n"
+               "                    if a:\n"
+               "                        return 1\n"
+               "    return 0\n")
+        fs = gates_for(src)
+        self.assertTrue(has(fs, "G7_COMPLEXITY_BUDGET", "warning"))
+
 
 class SuppressionTests(unittest.TestCase):
     def test_line_ignore_suppresses_only_that_gate(self):
