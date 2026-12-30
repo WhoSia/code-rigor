@@ -215,6 +215,38 @@ class GateG4SqlUnsafe(unittest.TestCase):
         fs = gates_for("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT);\nSELECT id FROM t WHERE id = 1;\n", ext=".sql")
         self.assertEqual(fs, [])
 
+    def test_multiline_delete_with_where_is_clean(self):
+        src = ('def f(cur):\n'
+               '    """Doc."""\n'
+               '    cur.execute("""DELETE FROM t\nWHERE id = ?""", (1,))\n')
+        fs = gates_for(src)
+        self.assertFalse(has(fs, "G4_SQL_UNSAFE"))
+
+    def test_multiline_delete_without_where_error(self):
+        src = ('def f(cur):\n'
+               '    """Doc."""\n'
+               '    cur.execute("""DELETE FROM t\nORDER BY id""")\n')
+        fs = gates_for(src)
+        self.assertTrue(has(fs, "G4_SQL_UNSAFE", "error"))
+
+    def test_multiline_select_star_warning(self):
+        src = 'def f(cur):\n    """Doc."""\n    q = "SELECT *\\nFROM t\\nWHERE id = ?"\n'
+        fs = gates_for(src)
+        self.assertTrue(has(fs, "G4_SQL_UNSAFE", "warning"))
+
+    def test_sql_file_multiline_statement_judged_as_one_unit(self):
+        clean = gates_for("DELETE FROM users\nWHERE id = 1;\n", ext=".sql")
+        self.assertEqual(clean, [])
+        dirty = gates_for("UPDATE users\nSET name = 'x';\n", ext=".sql")
+        self.assertTrue(has(dirty, "G4_SQL_UNSAFE", "error"))
+        star = gates_for("SELECT *\nFROM users;\n", ext=".sql")
+        self.assertTrue(has(star, "G4_SQL_UNSAFE", "warning"))
+
+    def test_sql_file_two_statements_on_one_line(self):
+        fs = gates_for("DELETE FROM a; SELECT * FROM b;\n", ext=".sql")
+        self.assertTrue(has(fs, "G4_SQL_UNSAFE", "error"))
+        self.assertTrue(has(fs, "G4_SQL_UNSAFE", "warning"))
+
 
 class GateG5SecretOrUnsafe(unittest.TestCase):
     def test_hardcoded_secret_error(self):
