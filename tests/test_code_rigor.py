@@ -91,6 +91,40 @@ class GateG1NestedScan(unittest.TestCase):
         fs = gates_for(src)
         self.assertTrue(has(fs, "G1_NESTED_SCAN", "error"))
 
+    def test_loop_inside_match_case_inside_loop_error(self):
+        src = ("def f(xs, ys):\n"
+               "    for x in xs:\n"
+               "        match x:\n"
+               "            case 1:\n"
+               "                for y in ys:\n"
+               "                    print(y)\n")
+        fs = gates_for(src)
+        errors = [f for f in fs if f.gate == "G1_NESTED_SCAN" and f.severity == "error"]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("2 levels deep", errors[0].message)
+
+    def test_loops_in_sibling_match_cases_are_not_nested(self):
+        src = ("def f(xs, ys, zs):\n"
+               "    match xs:\n"
+               "        case 1:\n"
+               "            for a in ys:\n"
+               "                print(a)\n"
+               "        case 2:\n"
+               "            for b in zs:\n"
+               "                print(b)\n")
+        fs = gates_for(src)
+        self.assertFalse(has(fs, "G1_NESTED_SCAN", "error"))
+
+    def test_constant_grid_inside_match_case_is_clean(self):
+        src = ("def f(xs):\n"
+               "    for x in xs:\n"
+               "        match x:\n"
+               "            case 1:\n"
+               "                for i in range(3):\n"
+               "                    print(i)\n")
+        fs = gates_for(src)
+        self.assertFalse(has(fs, "G1_NESTED_SCAN"))
+
 
 class GateG2ErrorSwallow(unittest.TestCase):
     def test_except_pass_error(self):
