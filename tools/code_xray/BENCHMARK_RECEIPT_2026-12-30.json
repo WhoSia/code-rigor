@@ -1,0 +1,1561 @@
+[
+  {
+    "repo": "VANE-Q",
+    "head": "2f72e2c02a4df7337c4baea076ddb95d8d4eaae1",
+    "boundary": "6bc58cd477c61d87330287c7d6c43b119f6f2246",
+    "n_holdout": 10,
+    "summary": {
+      "files": 175,
+      "bytes": 868615,
+      "lines": 19174,
+      "est_tokens": 217153,
+      "symbols": 1465,
+      "languages": {
+        "python": 149,
+        "rust": 26
+      },
+      "fidelity": {
+        "AST": 149,
+        "structural-regex": 26
+      },
+      "history_rev": "6bc58cd477c6",
+      "history_commits": 7,
+      "graph": {
+        "import_edges": 187,
+        "call_edges": 126,
+        "reference_edges": 89,
+        "cochange_edges": 10
+      },
+      "index_ms": 504.5
+    },
+    "aggregate": {
+      "code_xray": {
+        "hit5": 0.9,
+        "hit10": 1.0,
+        "recall5": 0.4519,
+        "recall10": 0.7955
+      },
+      "size": {
+        "hit5": 0.7,
+        "hit10": 0.8,
+        "recall5": 0.3945,
+        "recall10": 0.619
+      },
+      "grep": {
+        "hit5": 1.0,
+        "hit10": 1.0,
+        "recall5": 0.7586,
+        "recall10": 0.9321
+      },
+      "lexical_idf": {
+        "hit5": 1.0,
+        "hit10": 1.0,
+        "recall5": 0.8252,
+        "recall10": 0.9155
+      }
+    },
+    "avg_ms": {
+      "code_xray": 11.21,
+      "grep": 5.56,
+      "size": 0.049,
+      "index_ms": 506.8
+    },
+    "compression": {
+      "codebase": {
+        "files": 175,
+        "lines": 19174,
+        "bytes": 868615,
+        "est_tokens": 217153,
+        "symbols": 1465
+      },
+      "table_top20_bytes": 2284,
+      "table_top20_est_tokens": 571,
+      "json_top20_bytes": 5004,
+      "json_top20_est_tokens": 1251,
+      "table_compression_bytes": 380.3,
+      "table_compression_tokens": 380.3,
+      "json_compression_bytes": 173.6
+    },
+    "cli_ms_json": 416.3,
+    "cli_json_bytes": 5005,
+    "leak_guard": "PASS (0 held-out commits reachable from history boundary)",
+    "rows": [
+      {
+        "sha": "2f72e2c02a4df7337c4baea076ddb95d8d4eaae1",
+        "date": "2026-12-30",
+        "subject": "perf: measure the walk-forward loop in Python, NumPy and Rust, and record the blind results",
+        "terms": [
+          "perf",
+          "measure",
+          "walk",
+          "forward",
+          "loop",
+          "python",
+          "numpy",
+          "rust",
+          "record",
+          "blind",
+          "results"
+        ],
+        "targets": [
+          "research/bench_walkforward.py",
+          "research/bench_walkforward.rs"
+        ],
+        "n_changed_total": 5,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            10
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            11,
+            38
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            3
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            3
+          ]
+        },
+        "ms": {
+          "code_xray": 12.31,
+          "size": 0.049,
+          "grep": 5.72
+        }
+      },
+      {
+        "sha": "21e99923512f704939314f053293bd288975351a",
+        "date": "2026-12-30",
+        "subject": "study: decide the two legs at each close, execute at the next one, and charge every cost",
+        "terms": [
+          "study",
+          "decide",
+          "two",
+          "legs",
+          "each",
+          "close",
+          "execute",
+          "next",
+          "one",
+          "charge",
+          "every",
+          "cost"
+        ],
+        "targets": [
+          "research/blind_walk_forward.py",
+          "research/test_blind_walk_forward.py"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            4,
+            11
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            1,
+            18
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            3
+          ]
+        },
+        "ms": {
+          "code_xray": 13.5,
+          "size": 0.049,
+          "grep": 6.96
+        }
+      },
+      {
+        "sha": "05ad3f66b39a22dcfd7b83171a1f019e9eb92208",
+        "date": "2026-12-30",
+        "subject": "feat: exempt the four unhedged Korea-listed S&P 500 funds from the position limits",
+        "terms": [
+          "feat",
+          "exempt",
+          "four",
+          "unhedged",
+          "korea",
+          "listed",
+          "500",
+          "funds",
+          "position",
+          "limits"
+        ],
+        "targets": [
+          "src/risk.rs",
+          "src/trading.rs",
+          "tests/paper_stack.rs"
+        ],
+        "n_changed_total": 5,
+        "n_targets": 3,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.6667,
+          "recall10": 1.0,
+          "target_ranks": [
+            4,
+            1,
+            9
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.6667,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            9,
+            5
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2,
+            3
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2,
+            4
+          ]
+        },
+        "ms": {
+          "code_xray": 11.33,
+          "size": 0.049,
+          "grep": 5.54
+        }
+      },
+      {
+        "sha": "c362cd0d4e4d77221faa12f109878bc58004d7fc",
+        "date": "2026-12-29",
+        "subject": "fix: stop dropping paper decisions that cannot be priced",
+        "terms": [
+          "fix",
+          "stop",
+          "dropping",
+          "paper",
+          "decisions",
+          "cannot",
+          "priced"
+        ],
+        "targets": [
+          "research/decision_log.py",
+          "research/test_decision_log.py"
+        ],
+        "n_changed_total": 4,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 0,
+          "hit10": 1,
+          "recall5": 0.0,
+          "recall10": 0.5,
+          "target_ranks": [
+            8,
+            15
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            21,
+            39
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            8
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            5
+          ]
+        },
+        "ms": {
+          "code_xray": 8.94,
+          "size": 0.049,
+          "grep": 4.33
+        }
+      },
+      {
+        "sha": "23f0df507f59ac659ed96a44844de11c2f3b20f4",
+        "date": "2026-12-29",
+        "subject": "Add reproducible friction stress for the Korean industry rules with tests",
+        "terms": [
+          "reproducible",
+          "friction",
+          "stress",
+          "korean",
+          "industry",
+          "rules",
+          "tests"
+        ],
+        "targets": [
+          "research/korea_industry_rules.py",
+          "research/test_korea_industry_rules.py"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            5
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 1,
+          "recall5": 0.0,
+          "recall10": 0.5,
+          "target_ranks": [
+            6,
+            15
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2
+          ]
+        },
+        "ms": {
+          "code_xray": 10.62,
+          "size": 0.049,
+          "grep": 4.82
+        }
+      },
+      {
+        "sha": "c24e6121560cfa43c42927975f51938a8d5f01f6",
+        "date": "2026-12-28",
+        "subject": "Let Listed Index Funds Use The Whole Cash And Keep The Ten Percent Stock Limit",
+        "terms": [
+          "let",
+          "listed",
+          "index",
+          "funds",
+          "use",
+          "whole",
+          "cash",
+          "keep",
+          "ten",
+          "percent",
+          "stock",
+          "limit"
+        ],
+        "targets": [
+          "src/paper.rs",
+          "src/risk.rs",
+          "src/trading.rs",
+          "tests/paper_stack.rs"
+        ],
+        "n_changed_total": 8,
+        "n_targets": 4,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            6,
+            4,
+            1,
+            9
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.75,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            3,
+            9,
+            5
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            4,
+            1,
+            2,
+            3
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            1,
+            4,
+            2
+          ]
+        },
+        "ms": {
+          "code_xray": 13.92,
+          "size": 0.049,
+          "grep": 7.11
+        }
+      },
+      {
+        "sha": "bff9bd01be1ec061c33d7fda76e108a731b1286e",
+        "date": "2026-12-28",
+        "subject": "Take Loss Switch Days And Weeks From The Date",
+        "terms": [
+          "take",
+          "loss",
+          "switch",
+          "days",
+          "weeks",
+          "date"
+        ],
+        "targets": [
+          "src/cli_args.rs",
+          "src/ledger.rs",
+          "src/main.rs",
+          "src/paper.rs",
+          "src/risk.rs",
+          "src/trading.rs",
+          "tests/paper_stack.rs"
+        ],
+        "n_changed_total": 8,
+        "n_targets": 7,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.2857,
+          "recall10": 0.5714,
+          "target_ranks": [
+            19,
+            15,
+            13,
+            9,
+            5,
+            1,
+            7
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.4286,
+          "recall10": 0.8571,
+          "target_ranks": [
+            24,
+            7,
+            8,
+            2,
+            3,
+            9,
+            5
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.2857,
+          "recall10": 0.5714,
+          "target_ranks": [
+            172,
+            12,
+            17,
+            7,
+            4,
+            9,
+            2
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.2857,
+          "recall10": 0.5714,
+          "target_ranks": [
+            172,
+            13,
+            15,
+            9,
+            4,
+            8,
+            2
+          ]
+        },
+        "ms": {
+          "code_xray": 8.76,
+          "size": 0.049,
+          "grep": 4.37
+        }
+      },
+      {
+        "sha": "f051a18693a969291ba891847d2a2e520bc2e683",
+        "date": "2026-12-28",
+        "subject": "Require Ordered Dates And One Spelling Per Stock In The Paper Ledger",
+        "terms": [
+          "require",
+          "ordered",
+          "dates",
+          "one",
+          "spelling",
+          "per",
+          "stock",
+          "paper",
+          "ledger"
+        ],
+        "targets": [
+          "src/ledger.rs",
+          "src/paper.rs",
+          "src/portfolio.rs",
+          "src/risk.rs",
+          "src/trading.rs",
+          "tests/paper_stack.rs"
+        ],
+        "n_changed_total": 8,
+        "n_targets": 6,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.1667,
+          "recall10": 0.8333,
+          "target_ranks": [
+            8,
+            6,
+            9,
+            10,
+            1,
+            11
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.8333,
+          "target_ranks": [
+            7,
+            2,
+            12,
+            3,
+            9,
+            5
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            6,
+            10,
+            9,
+            2,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.6667,
+          "recall10": 0.8333,
+          "target_ranks": [
+            2,
+            4,
+            10,
+            12,
+            3,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 10.98,
+          "size": 0.049,
+          "grep": 5.76
+        }
+      },
+      {
+        "sha": "8bf27974d8b7d7627986832927dc433e757d1641",
+        "date": "2026-12-28",
+        "subject": "Drop The Ten Percent Drawdown Switch And Exempt Index Funds From Name Limits",
+        "terms": [
+          "drop",
+          "ten",
+          "percent",
+          "drawdown",
+          "switch",
+          "exempt",
+          "index",
+          "funds",
+          "name",
+          "limits"
+        ],
+        "targets": [
+          "src/ledger.rs",
+          "src/paper.rs",
+          "src/risk.rs",
+          "src/trading.rs",
+          "tests/paper_stack.rs"
+        ],
+        "n_changed_total": 7,
+        "n_targets": 5,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.4,
+          "recall10": 0.8,
+          "target_ranks": [
+            7,
+            8,
+            4,
+            1,
+            11
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.6,
+          "recall10": 1.0,
+          "target_ranks": [
+            7,
+            2,
+            3,
+            9,
+            5
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.8,
+          "recall10": 1.0,
+          "target_ranks": [
+            6,
+            3,
+            1,
+            4,
+            5
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.8,
+          "recall10": 1.0,
+          "target_ranks": [
+            5,
+            3,
+            1,
+            6,
+            4
+          ]
+        },
+        "ms": {
+          "code_xray": 12.04,
+          "size": 0.049,
+          "grep": 6.03
+        }
+      },
+      {
+        "sha": "895e10ee66152f38e8cea79179e2abb1f5151aa0",
+        "date": "2026-12-28",
+        "subject": "Count Overnight Falls In Loss Switches And Update 2026 Sell Costs",
+        "terms": [
+          "count",
+          "overnight",
+          "falls",
+          "loss",
+          "switches",
+          "2026",
+          "sell",
+          "costs"
+        ],
+        "targets": [
+          "src/backtest.rs",
+          "src/costs.rs",
+          "src/paper.rs",
+          "src/risk.rs"
+        ],
+        "n_changed_total": 6,
+        "n_targets": 4,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.75,
+          "target_ranks": [
+            23,
+            2,
+            8,
+            4
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            27,
+            16,
+            2,
+            3
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.75,
+          "target_ranks": [
+            15,
+            10,
+            3,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.75,
+          "target_ranks": [
+            15,
+            8,
+            3,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 9.71,
+          "size": 0.049,
+          "grep": 5.01
+        }
+      }
+    ]
+  },
+  {
+    "repo": "KSGT",
+    "head": "e6069355adf8277dc53f24af8d2574efb2413ffb",
+    "boundary": "959863243818400f61492700e9aa8f1254740992",
+    "n_holdout": 10,
+    "summary": {
+      "files": 276,
+      "bytes": 1110970,
+      "lines": 17528,
+      "est_tokens": 277742,
+      "symbols": 1026,
+      "languages": {
+        "js": 240,
+        "python": 36
+      },
+      "fidelity": {
+        "AST": 36,
+        "structural-regex": 240
+      },
+      "history_rev": "959863243818",
+      "history_commits": 6,
+      "graph": {
+        "import_edges": 230,
+        "call_edges": 466,
+        "reference_edges": 252,
+        "cochange_edges": 2
+      },
+      "index_ms": 549.8
+    },
+    "aggregate": {
+      "code_xray": {
+        "hit5": 1.0,
+        "hit10": 1.0,
+        "recall5": 0.8,
+        "recall10": 0.95
+      },
+      "size": {
+        "hit5": 0.4,
+        "hit10": 0.6,
+        "recall5": 0.2,
+        "recall10": 0.3
+      },
+      "grep": {
+        "hit5": 1.0,
+        "hit10": 1.0,
+        "recall5": 0.9,
+        "recall10": 0.95
+      },
+      "lexical_idf": {
+        "hit5": 1.0,
+        "hit10": 1.0,
+        "recall5": 1.0,
+        "recall10": 1.0
+      }
+    },
+    "avg_ms": {
+      "code_xray": 17.39,
+      "grep": 7.45,
+      "size": 0.083,
+      "index_ms": 554.2
+    },
+    "compression": {
+      "codebase": {
+        "files": 276,
+        "lines": 17528,
+        "bytes": 1110970,
+        "est_tokens": 277742,
+        "symbols": 1026
+      },
+      "table_top20_bytes": 2501,
+      "table_top20_est_tokens": 625,
+      "json_top20_bytes": 5652,
+      "json_top20_est_tokens": 1413,
+      "table_compression_bytes": 444.2,
+      "table_compression_tokens": 444.4,
+      "json_compression_bytes": 196.6
+    },
+    "cli_ms_json": 497.3,
+    "cli_json_bytes": 5653,
+    "leak_guard": "PASS (0 held-out commits reachable from history boundary)",
+    "rows": [
+      {
+        "sha": "530b72bb5edbc4550d3aed4f35369ff4c4bd0a80",
+        "date": "2026-12-30",
+        "subject": "Add the R9.34 dependency cone split with six new unit tests",
+        "terms": [
+          "dependency",
+          "cone",
+          "split",
+          "six",
+          "new",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r930_revision_dependency_cone_v01.cjs",
+          "experiments/g10-p1/r930_revision_dependency_cone_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            5
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            3,
+            16
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            2
+          ]
+        },
+        "ms": {
+          "code_xray": 18.61,
+          "size": 0.083,
+          "grep": 8.64
+        }
+      },
+      {
+        "sha": "7fab2b00261d82740c13b38125eec80b59e7783d",
+        "date": "2026-12-27",
+        "subject": "Add the R9.33 Wildness Peak Survival and Unit Tests",
+        "terms": [
+          "wildness",
+          "peak",
+          "survival",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r933_wildness_peak_survival_v01.cjs",
+          "experiments/g10-p1/r933_wildness_peak_survival_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            1,
+            5
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            5,
+            34
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 16.55,
+          "size": 0.083,
+          "grep": 6.66
+        }
+      },
+      {
+        "sha": "1cdb5367029034fb82a39e90322d548ba1139921",
+        "date": "2026-12-27",
+        "subject": "Add the R9.32 Resource Preservation, Unit Tests and Fixtures",
+        "terms": [
+          "resource",
+          "preservation",
+          "unit",
+          "tests",
+          "fixtures"
+        ],
+        "targets": [
+          "experiments/g10-p1/r932_resource_preservation_v01.cjs",
+          "experiments/g10-p1/r932_resource_preservation_v01.test.cjs"
+        ],
+        "n_changed_total": 4,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            5
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            13,
+            81
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            12,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 16.75,
+          "size": 0.083,
+          "grep": 7.3
+        }
+      },
+      {
+        "sha": "7160a9ad79c167787eaa804d973c1737fd0e834d",
+        "date": "2026-12-27",
+        "subject": "Add the R9.31 Connective Long-Range Gap and Unit Tests",
+        "terms": [
+          "connective",
+          "long",
+          "range",
+          "gap",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r931_connective_long_range_gap_v01.cjs",
+          "experiments/g10-p1/r931_connective_long_range_gap_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            4
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            17,
+            57
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 17.69,
+          "size": 0.083,
+          "grep": 7.78
+        }
+      },
+      {
+        "sha": "493eb19c4d838f5ef3dba43bdb75496098215515",
+        "date": "2026-12-27",
+        "subject": "Add the R9.30 Revision Dependency Cone and Unit Tests",
+        "terms": [
+          "revision",
+          "dependency",
+          "cone",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r930_revision_dependency_cone_v01.cjs",
+          "experiments/g10-p1/r930_revision_dependency_cone_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            4
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            3,
+            16
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 17.06,
+          "size": 0.083,
+          "grep": 7.27
+        }
+      },
+      {
+        "sha": "d590c30435da6d28095b92cbb1d1af7b4f31ce46",
+        "date": "2026-12-27",
+        "subject": "Add the R9.29 Peak Preservation Guard and Unit Tests",
+        "terms": [
+          "peak",
+          "preservation",
+          "guard",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r929_peak_preservation_guard_v01.cjs",
+          "experiments/g10-p1/r929_peak_preservation_guard_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            4
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 1,
+          "recall5": 0.0,
+          "recall10": 0.5,
+          "target_ranks": [
+            6,
+            35
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 16.32,
+          "size": 0.083,
+          "grep": 6.88
+        }
+      },
+      {
+        "sha": "8d2a00e8f0b1346978ab238962414b18bae1d52e",
+        "date": "2026-12-27",
+        "subject": "Add the R9.28 Flattening Guard and Unit Tests",
+        "terms": [
+          "flattening",
+          "guard",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r928_flattening_guard_v01.cjs",
+          "experiments/g10-p1/r928_flattening_guard_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            6
+          ]
+        },
+        "size": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            4,
+            19
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            6,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            4,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 15.31,
+          "size": 0.083,
+          "grep": 6.25
+        }
+      },
+      {
+        "sha": "aedfb88a6e1f8a77c83b5899e02df78023805174",
+        "date": "2026-12-27",
+        "subject": "Add the R9.27 HF Corpus Admission Gate and Unit Tests",
+        "terms": [
+          "corpus",
+          "admission",
+          "gate",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r927_hf_corpus_admission_v01.cjs",
+          "experiments/g10-p1/r927_hf_corpus_admission_v01.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            8
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            43,
+            31
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            5,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 16.66,
+          "size": 0.083,
+          "grep": 7.0
+        }
+      },
+      {
+        "sha": "b09ff8cd0d09ab8060edf2a004dcf3c24e20bff5",
+        "date": "2026-12-27",
+        "subject": "Add the R9.26 Cited-Quote Precheck v2 Audit Script and Unit Tests",
+        "terms": [
+          "cited",
+          "quote",
+          "precheck",
+          "audit",
+          "script",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r926_precheck_v2_audit.py",
+          "experiments/g10-p1/test_r926_precheck_v2_audit.py"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 1.0,
+          "target_ranks": [
+            5,
+            6
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 1,
+          "recall5": 0.0,
+          "recall10": 0.5,
+          "target_ranks": [
+            8,
+            32
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            2,
+            1
+          ]
+        },
+        "ms": {
+          "code_xray": 19.28,
+          "size": 0.083,
+          "grep": 8.16
+        }
+      },
+      {
+        "sha": "af2f280ee4cf65cd3a3eea04fc1285486aad1053",
+        "date": "2026-12-27",
+        "subject": "Add the R9.26 Cited-Quote Precheck v2 Candidate Module and Unit Tests",
+        "terms": [
+          "cited",
+          "quote",
+          "precheck",
+          "candidate",
+          "module",
+          "unit",
+          "tests"
+        ],
+        "targets": [
+          "experiments/g10-p1/r926_precheck_v2_candidate.cjs",
+          "experiments/g10-p1/r926_precheck_v2_candidate.test.cjs"
+        ],
+        "n_changed_total": 2,
+        "n_targets": 2,
+        "code_xray": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 0.5,
+          "recall10": 0.5,
+          "target_ranks": [
+            4,
+            12
+          ]
+        },
+        "size": {
+          "hit5": 0,
+          "hit10": 0,
+          "recall5": 0.0,
+          "recall10": 0.0,
+          "target_ranks": [
+            194,
+            70
+          ]
+        },
+        "grep": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            3,
+            1
+          ]
+        },
+        "lexical_idf": {
+          "hit5": 1,
+          "hit10": 1,
+          "recall5": 1.0,
+          "recall10": 1.0,
+          "target_ranks": [
+            5,
+            3
+          ]
+        },
+        "ms": {
+          "code_xray": 19.71,
+          "size": 0.083,
+          "grep": 8.55
+        }
+      }
+    ]
+  }
+]
