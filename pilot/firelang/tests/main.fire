@@ -1,0 +1,12 @@
+-- Theorem set for exit_code: the four clauses of the gate CLI contract.
+theorem any_error_fails(e: u64, w: u64, s: bool) :
+  e > 0 → exit_code(e, w, s) = 1 := by decide
+
+theorem clean_passes(s: bool) :
+  exit_code(0, 0, s) = 0 := by decide
+
+theorem warnings_pass_unless_strict(w: u64) :
+  w > 0 → exit_code(0, w, false) = 0 := by decide
+
+theorem strict_warning_fails(w: u64) :
+  w > 0 → exit_code(0, w, true) = 1 := by decide

@@ -1,0 +1,14 @@
+-- code-rigor gate exit code, contract-checked in Fire 0.0.3.15.
+-- gates/code_rigor.py exits 0 when clean, 1 when there are errors
+-- (or warnings under --strict).
+
+def exit_code(errors: u64, warnings: u64, strict: bool) : u64
+  ensures result <= 1
+:= if errors > 0 then 1 else (if strict && warnings > 0 then 1 else 0)
+
+def main() : u64 uses [Io] := {
+  let b := byteBuf(0);
+  pushNumber(b, exit_code(0, 3, true));
+  push(b, '\n');
+  print(b)
+}
