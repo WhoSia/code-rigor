@@ -1,0 +1,5 @@
+[package]
+name = "code_rigor_secret_gate"
+version = "0.1.0"
+main = "src/main.zp"
+description = "G5 secret-literal starter gate in Zepa (pilot)."

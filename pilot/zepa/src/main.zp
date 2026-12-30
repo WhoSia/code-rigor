@@ -1,0 +1,29 @@
+# G5_SECRET_OR_UNSAFE starter check — mirrors the secret-literal rule in
+# gates/code_rigor.py: a hard-coded credential has a known provider prefix
+# and is long enough to be a real key.
+
+let MIN_SECRET_LENGTH = 16
+let SECRET_PREFIXES = ["sk-", "ghp_", "gho_", "AIza", "xoxb-"]
+
+fn has_secret_prefix(value: text) -> bool:
+    for prefix in SECRET_PREFIXES:
+        if starts_with(value, prefix):
+            return true
+    return false
+
+fn is_secret_literal(value: text) -> bool:
+    if len(value) < MIN_SECRET_LENGTH:
+        return false
+    return has_secret_prefix(value)
+
+# Same exit-code contract as gates/code_rigor.py: 0 pass, 1 finding.
+fn scan_literal(variable: text, value: text) -> number:
+    if is_secret_literal(value):
+        say "G5_SECRET_OR_UNSAFE: hard-coded secret-like literal assigned to " + variable
+        return 1
+    return 0
+
+let exit_code = scan_literal("API_KEY", "sk-proj-1234567890abcdef")
+say scan_literal("API_KEY", "sk-short")
+say scan_literal("PAPER_TITLE", "attention-is-all-you-need")
+say "exit code: " + str(exit_code)
