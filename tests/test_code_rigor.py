@@ -1050,5 +1050,20 @@ class GateG8TreeEntropy(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+class TitleSimilarReference(unittest.TestCase):
+    """_title_similar keeps difflib's verdict with or without the optional Rust ratio library."""
+
+    def test_matches_difflib_on_edge_cases(self):
+        import difflib
+        pairs = [("", "abc"), ("abc", ""), ("같은제목", "같은제목"),
+                 ("20261230문항문제", "20261230문항해설"), ("ab", "ac"),
+                 ("a" * 200, "a" * 200), ("a" * 199 + "b", "a" * 200),
+                 ("ab" * 100, "ab" * 99 + "ac"), ("가나다라마바사", "가나다라마바아")]
+        for x, y in pairs:
+            for threshold in (0.5, 0.85, 1.0):
+                expected = bool(x and y) and difflib.SequenceMatcher(None, x, y).ratio() >= threshold
+                self.assertEqual(tree_entropy._title_similar(x, y, threshold), expected, (x, y, threshold))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

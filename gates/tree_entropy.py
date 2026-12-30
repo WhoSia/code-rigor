@@ -21,6 +21,7 @@ path/name/type/kind/children are carried through to the scan-duplicate check.
 """
 from __future__ import annotations
 
+import ctypes
 import difflib
 import json
 import os
@@ -345,6 +346,39 @@ def _scan_doc(entry: TreeEntry) -> dict[str, Any] | None:
     }
 
 
+_RUST_TITLE_SIMILAR = None
+_RUST_TITLE_SIMILAR_TRIED = False
+
+
+def _load_rust_title_similar(path: str):
+    """Load `code_rigor_title_similar` from one cdylib path; None when it cannot be loaded."""
+    try:
+        fn = ctypes.CDLL(path).code_rigor_title_similar
+    except (OSError, AttributeError):
+        return None
+    fn.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_double]
+    fn.restype = ctypes.c_int
+    return fn
+
+
+def _rust_title_similar_fn():
+    """ctypes handle of the optional Rust SequenceMatcher port (rust/title_similar.rs), or None for difflib."""
+    global _RUST_TITLE_SIMILAR, _RUST_TITLE_SIMILAR_TRIED
+    if _RUST_TITLE_SIMILAR_TRIED:
+        return _RUST_TITLE_SIMILAR
+    _RUST_TITLE_SIMILAR_TRIED = True
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in (os.environ.get("CODE_RIGOR_RUST_LIB"),
+                 os.path.join(here, os.pardir, "rust", "libcode_rigor_title_similar.so"),
+                 "/tmp/code-rigor-title-similar.so"):
+        if path and os.path.isfile(path):
+            fn = _load_rust_title_similar(path)
+            if fn is not None:
+                _RUST_TITLE_SIMILAR = fn
+                break
+    return _RUST_TITLE_SIMILAR
+
+
 def _title_similar(x: str, y: str, threshold: float) -> bool:
     """True when two normalized titles are equal or at least `threshold` similar (difflib ratio)."""
     if not x or not y:
@@ -353,6 +387,16 @@ def _title_similar(x: str, y: str, threshold: float) -> bool:
         return True
     if abs(len(x) - len(y)) > max(8, len(x) // 2):
         return False
+    fn = _rust_title_similar_fn()
+    if fn is not None:
+        try:
+            xb, yb = x.encode("utf-8"), y.encode("utf-8")
+        except UnicodeEncodeError:
+            xb = None
+        if xb is not None:
+            verdict = fn(xb, len(xb), yb, len(yb), float(threshold))
+            if verdict >= 0:
+                return verdict == 1
     return difflib.SequenceMatcher(None, x, y).ratio() >= threshold
 
 

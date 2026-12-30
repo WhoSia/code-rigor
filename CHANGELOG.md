@@ -16,6 +16,7 @@ All notable changes to code-rigor are recorded here. The format follows Keep a C
 - Tree JSON manifests: flat `{"entries": [...]}` or nested `{"tree": {"name": …, "children": [...]}}`; any metadata key other than path/name/type/kind/children (md5, page_count, title, perceptual_hash, sample_ocr_digest, …) is carried into the scan-duplicate check.
 - `--manifest FILE`, `--format text|json|agents`, `--brief`, `--strict`, `--max-fanout N`, `--config FILE` on `check-tree`; config thresholds `max_fanout` (15) and `tree_title_similarity` (0.85); `schemas/gate_report.schema.json` enum adds `G8_TREE_ENTROPY`.
 - Tests: 97 → 128 (`tests/test_code_rigor.py`), fixtures `tests/fixtures/g8/lab_messy.json` (5 errors + 3 warnings) and `lab_clean.json` (0 findings).
+- Optional Rust title-similarity library `rust/title_similar.rs` (std-only cdylib, ctypes): `_title_similar` keeps `difflib.SequenceMatcher.ratio()` verdicts with a difflib fallback when the library is absent; `check-tree` on a 1,600-document prefixed-title manifest goes from 32.0 s to 6.7 s with byte-identical JSON output. +1 reference test (129 total).
 - Docs: `G8_TREE_ENTROPY` usage, the 00-90 lab tree spec (`00_INDEX / 01_ACTIVE / 02_EVIDENCE / 03_DATA_IMMUTABLE / 90_ARCHIVE`, fan-out <= 15), and the feedback-based harness strengthening loop (observe failure → add deterministic gate/test → reuse zero-token path) in `skills/code-rigor/SKILL.md`, `README.md` and `skills/code-rigor/references/ko.md`.
 
 ### Unchanged

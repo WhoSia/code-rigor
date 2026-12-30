@@ -157,7 +157,7 @@ A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `co
 
 - `gates/code_rigor.py` — the checker for G1–G7 plus CLI dispatch (`check`, `check-tree`, `list`, `selftest`); stdlib only, read-only.
 - `gates/tree_entropy.py` — G8_TREE_ENTROPY (`check-tree`): directory walk, tree manifest parser, layout/scan-dedup checks.
-- `tests/test_code_rigor.py` — 128 unit tests. `python3 -m unittest discover -s tests`.
+- `tests/test_code_rigor.py` — 129 unit tests. `python3 -m unittest discover -s tests`.
 - `tests/fixtures/g8/` — messy and clean tree manifests (`lab_messy.json` = 5 errors + 3 warnings, `lab_clean.json` = 0 findings).
 - `evals/` — before/after fixtures, `run_eval.py` (7 errors → 0), `trigger_check.py` (12/12).
 - `tools/jev-router/` — TypeScript strict candidate router (zero runtime deps) + compiled `dist/` + 31 tests.

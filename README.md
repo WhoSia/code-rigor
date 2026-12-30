@@ -111,9 +111,12 @@ Pairs whose `perceptual_hash` and `sample_ocr_digest` both differ are proven dif
 
 **Feedback-based harness strengthening loop** — observe failure → add deterministic gate/test → reuse the zero-token path. Field failures that became rules here: different scans of one document must not be deduped by md5 alone (→ `scan_dup_candidate` 3-way cross-check), Hangul names split by NFD (→ `nfd_drift`), and Drive moves that ignored inbound references by file ID (RITHM 2.9 incident → reference-ID check before any rename/move). Record the zero-token route you had to discover (e.g. a public `/preview.do` → `/view/acpt/*.pdf` download path) next to its evidence so the next run reuses it instead of paying for discovery again.
 
+**Optional Rust ratio for `scan_dup_candidate`.** On a manifest whose dated titles share a prefix, one title bucket holds most documents and `_title_similar`'s `difflib.SequenceMatcher.ratio()` becomes ~97% of the `check-tree` time. `rust/title_similar.rs` is a std-only cdylib port of CPython 3.12's `SequenceMatcher.ratio()` (isjunk=None, autojunk=True). `gates/tree_entropy.py` loads it through ctypes when built and falls back to difflib otherwise; findings are identical either way. Build with `rustc --edition=2021 -O --crate-type cdylib rust/title_similar.rs -o rust/libcode_rigor_title_similar.so` (or set `CODE_RIGOR_RUST_LIB`; `/tmp/code-rigor-title-similar.so` is also found). Measured: 1,600-document manifest 32.0 s → 6.7 s, 800 documents 7.9 s → 1.6 s, byte-identical JSON output.
+
 ## What's new (unreleased)
 
 - **`G8_TREE_ENTROPY`** (`check-tree <dir|manifest.json>`): directory/archive layout gate — `root_fanout` (<=15), `missing_entry`, `dup_archive`, `nfd_drift`, `name_collision` / `dup_filename`, and `scan_dup_candidate` (different `md5`, same `page_count` or similar title → cross-check `page_count` + `perceptual_hash` + `sample_ocr_digest`). New module `gates/tree_entropy.py`; report schema enum includes `G8_TREE_ENTROPY`; 31 new tests (97 → 128) with `tests/fixtures/g8/` manifests.
+- **Optional Rust title-similarity library** (`rust/title_similar.rs`): same `difflib.SequenceMatcher.ratio()` verdict for `_title_similar`; 4.8x faster `check-tree` on a 1,600-document manifest (32.0 s → 6.7 s), identical findings, automatic difflib fallback; +1 reference test (129 total).
 
 ## What's new in 0.2.0
 
@@ -178,7 +181,7 @@ $ python3 evals/trigger_check.py
 trigger_check: 12/12 (pos 6/6, neg 6/6)
 
 $ python3 -m unittest discover -s tests
-Ran 128 tests ... OK
+Ran 129 tests ... OK
 
 $ cd tools/jev-router && npm install && npm test   # dev only: typescript + @types/node
 # tests 31 / pass 31 / fail 0
@@ -191,8 +194,9 @@ skills/code-rigor/SKILL.md            portable Agent Skill (frontmatter follows 
 skills/code-rigor/references/         classics.md (verified reading list) · ko.md (Korean summary)
 gates/code_rigor.py                   the checker (stdlib only, read-only) + check-tree dispatch
 gates/tree_entropy.py                 G8_TREE_ENTROPY: directory/manifest tree layout gate
-tests/test_code_rigor.py              128 unittest cases
+tests/test_code_rigor.py              129 unittest cases
 tests/fixtures/g8/                    lab_messy.json (5 errors + 3 warnings) · lab_clean.json (0 findings)
+rust/title_similar.rs                 optional std-only cdylib port of difflib.SequenceMatcher.ratio for _title_similar
 evals/                                before/after fixtures, run_eval.py, trigger_check.py, cases/trigger.json
 schemas/gate_report.schema.json       JSON Schema for --format json
 schemas/decision_ledger.schema.json   JSON Schema for jev-router records
