@@ -324,12 +324,13 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             stmt = node.value
             upper = stmt.upper()
-            if re.search(r"\b(UPDATE|DELETE)\b", upper) and " WHERE " not in f" {upper} " and "{" not in stmt and "%s" not in stmt:
-                if len(stmt) < 500 and (" FROM " in upper or " SET " in upper):
+            if (re.search(r"\b(UPDATE|DELETE)\b", upper) and not re.search(r"\bWHERE\b", upper)
+                    and "{" not in stmt and "%s" not in stmt):
+                if len(stmt) < 500 and re.search(r"\b(FROM|SET)\s+", upper):
                     findings.append(_mk("G4_SQL_UNSAFE", "error", path, node_line(node),
                                         "Destructive SQL statement has no WHERE clause (updates/ deletes every row).",
                                         "Add an explicit WHERE condition or a deliberate guard; prefer soft deletes."))
-            if re.search(r"SELECT\s+\*", upper) and len(stmt) < 300 and (" FROM " in upper):
+            if re.search(r"SELECT\s+\*", upper) and len(stmt) < 300 and re.search(r"\bFROM\s+", upper):
                 findings.append(_mk("G4_SQL_UNSAFE", "warning", path, node_line(node),
                                     "`SELECT *` couples code to the physical schema.",
                                     "List the columns you need; schema changes should fail loudly, not silently change result shape."))
@@ -969,18 +970,38 @@ def _brace_language_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Find
     return findings
 
 
+def _sql_statements(src: str) -> list[tuple[int, str]]:
+    """Split .sql source into (first_line, statement) pairs: `--` comments dropped, statements end at `;`."""
+    out: list[tuple[int, str]] = []
+    buf: list[str] = []
+    start: int | None = None
+    for lineno, raw in enumerate(src.splitlines(), 1):
+        parts = re.sub(r"--.*", "", raw).split(";")
+        for idx, part in enumerate(parts):
+            if part.strip():
+                if start is None:
+                    start = lineno
+                buf.append(part)
+            if idx < len(parts) - 1:  # a real `;` closed the statement
+                if buf and start is not None:
+                    out.append((start, "\n".join(buf)))
+                buf, start = [], None
+    if buf and start is not None:
+        out.append((start, "\n".join(buf)))
+    return out
+
+
 def _sql_file_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
     lines = src.splitlines()
-    for i, line in enumerate(lines, 1):
-        code = re.sub(r"--.*", "", line)
-        upper = code.upper()
-        if re.search(r"\b(DELETE\s+FROM|UPDATE)\b", upper) and " WHERE " not in f" {upper} ":
-            findings.append(_mk("G4_SQL_UNSAFE", "error", path, i,
+    for lineno, stmt in _sql_statements(src):
+        upper = stmt.upper()
+        if re.search(r"\b(DELETE\s+FROM|UPDATE)\b", upper) and not re.search(r"\bWHERE\b", upper):
+            findings.append(_mk("G4_SQL_UNSAFE", "error", path, lineno,
                                 "Destructive SQL without WHERE clause.",
                                 "Add an explicit WHERE condition; never run unscoped DELETE/UPDATE."))
         if re.search(r"SELECT\s+\*", upper):
-            findings.append(_mk("G4_SQL_UNSAFE", "warning", path, i,
+            findings.append(_mk("G4_SQL_UNSAFE", "warning", path, lineno,
                                 "SELECT * couples consumers to the physical schema.",
                                 "Enumerate the columns needed."))
     if not re.search(r"PRIMARY\s+KEY", src, re.I) and re.search(r"CREATE\s+TABLE", src, re.I):
