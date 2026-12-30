@@ -114,6 +114,24 @@ Pairs whose `perceptual_hash` and `sample_ocr_digest` both differ are proven dif
 ## What's new (unreleased)
 
 - **`G8_TREE_ENTROPY`** (`check-tree <dir|manifest.json>`): directory/archive layout gate — `root_fanout` (<=15), `missing_entry`, `dup_archive`, `nfd_drift`, `name_collision` / `dup_filename`, and `scan_dup_candidate` (different `md5`, same `page_count` or similar title → cross-check `page_count` + `perceptual_hash` + `sample_ocr_digest`). New module `gates/tree_entropy.py`; report schema enum includes `G8_TREE_ENTROPY`; 31 new tests (97 → 128) with `tests/fixtures/g8/` manifests.
+- **`slop_gate` v1.2.1** (`slop_gate/`): bundled deterministic prose gate — 7 ATLAS §5 T1 warn-only rules (`ko_em_dash_density`, `ko_long_sentence_deficit`, `ko_comma_density`, `ko_discourse_opener_tick`, `ko_paper_excess_verb`, `en_slop_phrase`, `en_contrastive_struct`), 3 evidence anchors, new `--mode shorts` draft, `--mode novel` v2 (Antislop phrases + narrative flattening), `verify_gates.py` (single-pass revision cap + 8 semantic-marker diff + 30% over-edit check), and a self-contained `sources_registry.json` (34 sources with canonical URLs). 40 new tests (128 → 168); human golden-set regression errors=0. See `slop_gate/README.md` and `skills/code-rigor/references/slop_gate.md`.
+
+## slop_gate v1.2.1 — prose gate (bundled)
+
+`slop_gate/` is a deterministic, zero-token **prose gate** for Korean/English writing (stdlib only, read-only), the writing companion of the code gates. Same contract: rule data in JSON (`slop_gate/rules_kr_en.json`), one-line `fix` and evidence in every finding, no auto-edit.
+
+```bash
+python3 slop_gate/slop_gate.py draft.md --mode paper|novel|email|shorts [--strict] [--json out.json]
+python3 slop_gate/verify_gates.py --before old.md --after new.md            # revision guard
+python3 slop_gate/verify_gates.py --passes 2 --new-evidence --reviser-family claude --judge-family gpt
+```
+
+- **7 new rules (all warn-only)**: `ko_em_dash_density` (body `—` < 500 chars/dash), `ko_long_sentence_deficit` (100+ char sentences < 4%), `ko_comma_density` (≥42/1k chars AND ≥36% sentences), `ko_discourse_opener_tick` (문두 `그다음`/`첫 번째는`/`이유가 여기 있다`/`편이 낫다`/`셈이다` ≥2), `ko_paper_excess_verb` (`시사하*` ≥2, `강조하*` ≥3 in paper), `en_slop_phrase` (Antislop top 40 phrases + 20 words ≥2/1k words), `en_contrastive_struct` (It's not X it's Y · Not just X but Y · worth noting · it could be argued · enthusiasm ≥2).
+- **Evidence anchors**: `~에 대해`/`~를 통해` warn only on 3+ hits in one paper paragraph (counter-evidence: human prose uses them more — im-not-ai, 최유숙 2023, 오미형 2015); `ko_ai_sisa` keeps error with `skip_quotes` (N-10 · N-34); `ko_trans_double` anchored on 국립국어원·김순영 2012.
+- **`--mode shorts` (draft)**: same-ending run 4+, preview ban, abbreviation spelling (`K_A`, `ETC`), spoken ending mix 1/4–1/3, forced-casual/`amazing` bans.
+- **`--mode novel` v2**: `en_slop_phrase` + `en_contrastive_struct` + `ko_em_dash_density` warn, narrative flattening metrics (affect width, transition diversity, sentence openings).
+- **`verify_gates.py`**: single-pass revision cap (1 pass; 2nd only with new evidence + cross-family judge — arXiv:2612.40127), 8 semantic-marker diff (drop=error, add=warn), 30% over-edit on ≥150-char sentences, 50% global rewrite abort.
+- **Self-contained evidence**: `slop_gate/sources_registry.json` (34 sources + rule→source map); clean room — no code copied from NOASSERTION/NONE repos. The blocked `slop_gate v1.2` draft (`AST-*` 42 items, B1–B4) is not included.
 
 ## What's new in 0.2.0
 
@@ -188,10 +206,13 @@ $ cd tools/jev-router && npm install && npm test   # dev only: typescript + @typ
 
 ```
 skills/code-rigor/SKILL.md            portable Agent Skill (frontmatter follows agentskills.io spec)
-skills/code-rigor/references/         classics.md (verified reading list) · ko.md (Korean summary)
+skills/code-rigor/references/         classics.md (verified reading list) · ko.md (Korean summary) · slop_gate.md (v1.2.1 reference)
 gates/code_rigor.py                   the checker (stdlib only, read-only) + check-tree dispatch
 gates/tree_entropy.py                 G8_TREE_ENTROPY: directory/manifest tree layout gate
-tests/test_code_rigor.py              128 unittest cases
+slop_gate/                            slop_gate v1.2.1 prose gate: slop_gate.py · rules_kr_en.json · flattening_signals.py · verify_gates.py · sources_registry.json · README.md
+tests/test_slop_gate.py               40 unittest cases (v1.2.1 rules, diff guard, shorts/novel profiles, golden regression)
+tests/fixtures/slop/                  human golden (현진건 1924 · Emerson 1841) + clean/slop fixtures
+tests/test_code_rigor.py              128 unittest cases (168 with tests/test_slop_gate.py)
 tests/fixtures/g8/                    lab_messy.json (5 errors + 3 warnings) · lab_clean.json (0 findings)
 evals/                                before/after fixtures, run_eval.py, trigger_check.py, cases/trigger.json
 schemas/gate_report.schema.json       JSON Schema for --format json

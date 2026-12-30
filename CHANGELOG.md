@@ -6,6 +6,15 @@ All notable changes to code-rigor are recorded here. The format follows Keep a C
 
 ### Added
 
+- **`slop_gate` v1.2.1** (`slop_gate/`, bundled prose gate, stdlib only, read-only):
+  - Seven ATLAS §5 T1 deterministic rules, all **warn-only with no auto-fix**: `ko_em_dash_density` (<500 non-space chars per `—`, headings/tables/quotes/code excluded), `ko_long_sentence_deficit` (100+ char sentences <4% in paper), `ko_comma_density` (≥42/1k chars AND ≥36% sentences, quotes/number commas excluded), `ko_discourse_opener_tick` (문두 `그다음`·`첫 번째는`·`~하는 이유가 여기 있다`·`~하는 편이 낫다`·`~인 셈이다`, ≥2 per item), `ko_paper_excess_verb` (`시사하*` ≥2 · `강조하*` ≥3, paper, quotes excluded), `en_slop_phrase` (Antislop top 40 phrases + top 20 words, ≥2 per 1,000 words), `en_contrastive_struct` (It's not X it's Y · Not just X but Y · worth noting · it could be argued · enthusiasm markers, ≥2 per document).
+  - Three evidence anchors: `ko_trans_through`/`ko_trans_daehae` warn only on ≥3 hits in one paper paragraph (`paper_para_density`, counter-evidence im-not-ai · 최유숙 2023 · 오미형 2015); `ko_ai_sisa` keeps error + `skip_quotes` (N-10 · N-34); `ko_trans_double` anchored on 국립국어원·김순영 2012.
+  - New draft profile `--mode shorts`: `shorts_same_ending_run` (4+ same formal ending), `shorts_spoken_mix` (spoken endings 1/4–1/3), `shorts_abbrev_spelling` (`K_A`, `ETC`), `shorts_forecast_preview` (error), `shorts_amazing` / `shorts_forced_casual` (error); `ko_flatness` and `ko_conclusion_buried` disabled.
+  - `--mode novel` v2: `en_slop_phrase`, `en_contrastive_struct`, `ko_em_dash_density` (warn) and narrative flattening metrics `narrative_affect_width`, `narrative_transition_uniform`, `narrative_opening_uniform`.
+  - `slop_gate/verify_gates.py`: single-pass revision cap (1 pass; 2nd only with new evidence + different model-family judge — arXiv:2612.40127), 8 semantic-marker diff (negation/deontic/possibility/supposition/schedule/still/confirmation/completion; drop=error, add=warn), over-edit check (≥30% change on ≥150-char sentence = warn; ≥50% whole-text = error).
+  - `slop_gate/sources_registry.json`: self-contained registry (34 sources with canonical URLs, rule→source map, clean-room statement) so no external ATLAS file is needed.
+  - Files: `slop_gate/slop_gate.py`, `rules_kr_en.json` (1.2.1), `flattening_signals.py`, `slop_lint_v1.py` (vendored v1.1.0 helper, unmodified), `verify_gates.py`, `sources_registry.json`, `README.md`; `skills/code-rigor/references/slop_gate.md`; `tests/test_slop_gate.py` (40 tests) and `tests/fixtures/slop/` (human golden 현진건 1924 · Emerson 1841, clean and slop fixtures).
+  - The blocked `slop_gate v1.2` draft (542-term `terms_ko`, `AST-*` 42 items, B1–B4) is untouched and not included.
 - **`G8_TREE_ENTROPY`** — directory/archive layout gate behind a new `check-tree <dir|manifest.json>` subcommand (`gates/tree_entropy.py`, stdlib only, read-only):
   - `root_fanout` (error): top-level entries > `max_fanout` (default 15 — a B-tree node budget).
   - `missing_entry` (error): no canonical `00_INDEX` / `README` / `00_START_HERE` at the root.
@@ -21,6 +30,7 @@ All notable changes to code-rigor are recorded here. The format follows Keep a C
 ### Unchanged
 
 - `check` (G1–G7) behaviour and all 97 pre-existing tests; `selftest` now also asserts G8 fires on a 16-entry flat root.
+- Full suite: 168 tests (`tests/test_code_rigor.py` 128 + `tests/test_slop_gate.py` 40); human golden-set regression errors=0; `evals/run_eval.py` PASS; `evals/trigger_check.py` 12/12; `gates/code_rigor.py check gates/` 0 errors, 7 warnings (G7 only).
 
 ## [0.2.0] — 2026-12-26
 

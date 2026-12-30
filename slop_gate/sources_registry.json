@@ -1,0 +1,683 @@
+{
+ "schema_version": "1.0",
+ "name": "slop_gate v1.2.1 — self-contained source & rationale registry",
+ "generated_at": "2026-12-30",
+ "scope": "code-rigor/slop_gate v1.2.1 규칙 7개 + 근거 앵커 3개 + shorts/novel 프로파일 초안 + verify_gates.py(퇴고 1회 상한·의미표지 diff)의 근거를 외부 문서(ATLAS.md) 없이 이 JSON 하나로 읽을 수 있게 압축한 레지스트리.",
+ "clean_room": {
+  "statement": "아이디어·수치·공개 목록만 인용했다. 아래 NOASSERTION/NONE 저장소의 코드는 복제하지 않았다(clean-room).",
+  "repos_not_copied": [
+   "Burntgogi/ai-slop-thresher",
+   "QRY91/slopsquid",
+   "pebblous/korean-tech-writing",
+   "sam-paech/slop-score",
+   "Shinwoo-Park/katfishnet",
+   "yerimoh/ScientificSlop",
+   "jiwonMe/slopsans-kr"
+  ],
+  "adopted_lists_with_license": [
+   {
+    "repo": "sam-paech/antislop-sampler",
+    "license": "Apache-2.0",
+    "what": "en_slop_phrase phrases(40)·words(20) 목록 (slop_phrases/slop_words 2025-04-07 상위 항목)"
+   }
+  ]
+ },
+ "verification_levels": {
+  "live_fetch_20261230": "본문 직접 확인 (ATLAS 2026-12-30)",
+  "github_api_20261230": "GitHub API 메타 확인",
+  "search_index_20261230": "검색 인덱스 확인 (본문 재확인 전)",
+  "local_file": "로컬 파일",
+  "author_reported": "저자 보고 수치 — warn 전용 근거로만 사용"
+ },
+ "sources": [
+  {
+   "id": "N-30",
+   "citation": "Pebblous Data Communication Team — korean-tech-writing docs/ai-tells.md (문체 흔적 T1–T11)",
+   "url": "https://github.com/pebblous/korean-tech-writing/blob/main/docs/ai-tells.md",
+   "year": 2026,
+   "license": "NOASSERTION — citation only, no code/list copied",
+   "domain": "korean-prose",
+   "signal": "T1 em dash: ≤1 per 500 chars (human range), 1 per 300–500 warn, ≥1 per 300 fix; 5 long Korean tech reports (139k chars) dashes 545→291 (-46.6%), 256→477 chars per dash. T4 meta preview 157 sentences in 147 posts. T2/T3/T6/T9/T10 noun-ending monotony, stock metaphors, bold summary ends, triads, info dump."
+  },
+  {
+   "id": "N-17",
+   "citation": "E. M. Freeburg (2026) The Last Fingerprint: How Markdown Training Shapes LLM Prose",
+   "url": "https://arxiv.org/abs/2603.27006",
+   "year": 2026,
+   "license": "preprint",
+   "domain": "corpus-benchmark",
+   "signal": "Em dash (U+2014) per 1k words across 12 models × ~240,000 words: human baseline mean 3.23 (median 3.83, range 0.33–17.12); GPT-4.1 10.62, Claude Opus 4.6 9.09, Sonnet 4 8.29, DeepSeek V3 6.95, GPT-4o 4.12, Gemini 2.5 Pro 3.53."
+  },
+  {
+   "id": "N-26",
+   "citation": "eddmpython/hanlint (한린트)",
+   "url": "https://github.com/eddmpython/hanlint",
+   "year": 2026,
+   "license": "MIT (author-reported numbers; warn until re-checked)",
+   "domain": "korean-prose",
+   "signal": "1.55M human Korean sentences (4 genres) vs 360 machine texts, per 1k sentences: '~하는 이유가 여기 있다' 0.01 vs 6.30 (630×), sentence-initial '그다음' 0.06 vs 6.93 (116×), prose '첫 번째는' 0.22 vs 9.14 (42×), '~하는 편이 낫다' 0.47 vs 16.07 (34×), '~인 셈이다' 0.13 vs 4.10 (32×), 100+ char sentences 4.6–15.5% vs 0.2–0.3% (15–23× deficit)."
+  },
+  {
+   "id": "AU-11",
+   "citation": "epoko77-ai/im-not-ai — lexicon v1.5 + 60 vs 60 Korean corpus validation (G2)",
+   "url": "https://github.com/epoko77-ai/im-not-ai",
+   "year": 2026,
+   "license": "MIT",
+   "domain": "korean-prose",
+   "signal": "Comma excess 49.1 vs 33.4 per 1k (1.5×); 100+ char sentences 8.1 vs 91.3 per 1k; ~한다 95.0 vs 52.2. Falsified as blanket tells: ~에 대해 human 3×, ~를 통해 human 2.5–3×, 것이다 human 2×."
+  },
+  {
+   "id": "AU-28",
+   "citation": "Shinwoo Park, Shubin Kim, Do-Kyung Kim, Yo-Sub Han (2025) KatFishNet: Detecting LLM-Generated Korean Text through Linguistic Feature Analysis (ACL 2025 long 1030)",
+   "url": "https://github.com/Shinwoo-Park/katfishnet",
+   "year": 2025,
+   "license": "no license on repo — methodology citation only",
+   "domain": "corpus-benchmark",
+   "signal": "KatFish 2,094 texts (470 human / 1,624 LLM). Comma usage pattern is the strongest feature (+19.78% AUC-ROC), LLM 61% vs human 26% sentences containing commas."
+  },
+  {
+   "id": "N-10",
+   "citation": "Aron Lee (2026) An LLM-Associated Register Shift in Korean Journal Abstracts (arXiv:2609.07447)",
+   "url": "https://arxiv.org/abs/2609.07447",
+   "year": 2026,
+   "license": "preprint",
+   "domain": "korean-prose",
+   "signal": "398,296 KCI Korean abstracts (2018–Aug 2026): 시사하다 in 21.4% of 2026 abstracts vs 5.3% expected; single-word lower bound 3.5/10.5/16.1% (2024/25/26); onset late 2024."
+  },
+  {
+   "id": "N-34",
+   "citation": "구슬, 김가연, 김병준 (2026) LLM 상용화 이후 한국 인문사회과학 학술 초록의 어휘 변화",
+   "url": "https://byungjunkim.com/files/paper31.pdf",
+   "year": 2026,
+   "license": "author PDF",
+   "domain": "korean-prose",
+   "signal": "~880,000 KCI English + Korean abstracts 2004–2024: Korean excess 중요한, 이러한, 시사한다, 강조한다; English additionally, underscoring, aligning rise after 2023."
+  },
+  {
+   "id": "N-05",
+   "citation": "Tom S. Juzek, Zina B. Ward (2025) Why Does ChatGPT 'Delve' So Much? (COLING 2025)",
+   "url": "https://aclanthology.org/2025.coling-main.426.pdf",
+   "year": 2025,
+   "license": "ACL anthology",
+   "domain": "academic",
+   "signal": "9,953 ChatGPT-3.5 abstracts from 10,000 PubMed 2020 abstracts; χ² filter → 21 focal words; RLHF consistent as a lexical-overuse cause."
+  },
+  {
+   "id": "N-20",
+   "citation": "Samuel J. Paech, Allen G. Roush, Judah Goldfeder, Ravid Shwartz-Ziv (2025) Antislop: A Comprehensive Framework (ICLR 2026; arXiv:2510.15061)",
+   "url": "https://arxiv.org/abs/2510.15061",
+   "year": 2025,
+   "license": "CC BY 4.0 paper",
+   "domain": "fiction",
+   "signal": "ρ(p)=f_LLM/f_human; 67 models, 2,000 creative outputs/model. Top overlapping words (Table 4): flickered 98.5%, flicker 94.0%, flickering 92.5%, leaned 82.1%, muttered 82.1%, gaze 80.6%, grinned 80.6%, murmured 73.1%, nodded 73.1%, whispered 68.7% … Top overlapping trigrams (Table 5): voice barely whisper 68.7%, said voice low 61.2%, air thick scent 49.3%, took deep breath 44.8%, smile playing lips 43.3%, eyes never leaving 29.9% …; \"It's not X, it's Y\" 6.3×."
+  },
+  {
+   "id": "N-23",
+   "citation": "sam-paech/antislop-sampler — slop_phrases_2025-04-07.json / slop_words_2025-04-07.json",
+   "url": "https://github.com/sam-paech/antislop-sampler",
+   "year": 2025,
+   "license": "Apache-2.0 (top-40 phrases + top-20 words list adopted with attribution)",
+   "domain": "linter-tool",
+   "signal": "Phrase list counts: 'took a deep breath' 28,671; 'voice barely above a whisper' 19,295; \"couldn't help but feel\" 15,254; 'voice barely audible' 9,460; 'casting long shadows' 9,376. Word counts: elara 98,586; nodded 85,625; shadows 77,899; gaze 77,635; whispered 63,557."
+  },
+  {
+   "id": "N-24",
+   "citation": "QRY91/slopsquid — banlist + structural regexes",
+   "url": "https://github.com/QRY91/slopsquid",
+   "year": 2025,
+   "license": "NO license (NONE) — numbers cited only, no code/list copied",
+   "domain": "linter-tool",
+   "signal": "Structural regex frequencies: 'It's not X, it's Y' 6.3×, 'Not just X, but Y' 4.0×, 'worth noting' 3.0×, hedging ('one might say', 'it could be argued') 2.5×, enthusiasm markers ('great question', 'fascinating', 'compelling') 5.0×; score/1k words clean 0–19 / moderate 20–49 / heavy 50–100."
+  },
+  {
+   "id": "N-07",
+   "citation": "Su Hyeong Lee, Jordan Fisher, Ben Levinstein (2026) When Models Prefer What Humans Strongly Reject: Recursive Critique-Revision (arXiv:2612.40127)",
+   "url": "https://arxiv.org/abs/2612.40127",
+   "year": 2026,
+   "license": "preprint",
+   "domain": "corpus-benchmark",
+   "signal": "50 Opus 4.8 essays × 16 rounds of critique-revision: Claude judges chose the deeply revised endpoint 98–100%, GPT judges 69–86%, humans 8.0% (humans preferred the initial draft in 113/125 readings; humans saw stronger AI-slop resemblance at round 16 in 66% of judgments vs 0–4% Claude, 1–38% GPT)."
+  },
+  {
+   "id": "N-28",
+   "citation": "rudalsgecko/korean-auditor — ko_lint.py --pair (meaning-marker, over-edit 30%)",
+   "url": "https://github.com/rudalsgecko/korean-auditor",
+   "year": 2026,
+   "license": "MIT (concept only; clean-room re-implementation — no code copied)",
+   "domain": "korean-prose",
+   "signal": "--pair compares original vs corrected sentences: fact-mismatch (numbers, English words, identifiers), code-span, quote-span, commit-prefix/trailer, meaning-marker (부정/못/당위/가능/추정/예정/아직/확인/완료), injected, over-edit (≥30% change on ≥150 chars), layout, register-changed; backtick/quote lines excluded."
+  },
+  {
+   "id": "N-46",
+   "citation": "Eric M. Jones, Jane D. Newman, Boyun Kim, Emily J. Fogle (2025) AI-Generated 'Slop' in Online Biomedical Science Education Videos (JMIR Med Educ)",
+   "url": "https://mededu.jmir.org/2025/1/e80084",
+   "year": 2025,
+   "license": "JMIR open access",
+   "domain": "shorts-spoken",
+   "signal": "1,082 videos (814 YouTube, 268 TikTok): 57 slop (5.3%); 37/47 YouTube slop videos were Shorts (78.7%). Careless speech: unnatural stress, mispronounced abbreviations read as words (K_A→'ka', ETC→'et cetera'), awkward pace, text-read-aloud tone; script words amazing, crucial, delve; forced casualness 'pretty cool, huh?'."
+  },
+  {
+   "id": "AU-19",
+   "citation": "IsaacEryn/humanizer-ko — spoken-scripts.md",
+   "url": "https://github.com/IsaacEryn/humanizer-ko",
+   "year": 2026,
+   "license": "MIT",
+   "domain": "korean-prose",
+   "signal": "4+ consecutive ~습니다/~입니다 sentences sound machine-read; in formal scripts mix ~죠/~거든요/~인데요 at 1/4–1/3; keep claims, numbers and conclusions in formal style."
+  },
+  {
+   "id": "AU-08",
+   "citation": "WhoSia — SHORTS_V4_CANONICAL_STYLE_SPEC.md v4.8 (§5 Copy Anti-Slop, §5-6 Spoken Dialogue Humanizing, §5-6c AI verb ban, §5-6d 3-beat)",
+   "url": "https://drive.google.com/open?id=17W0_xMaawRtMg2v9srOpxqVVIA6R1GEX",
+   "year": 2026,
+   "license": "internal spec",
+   "domain": "shorts-spoken",
+   "signal": "§5 copy anti-slop gate; §5-6 spoken dialogue humanizing; §5-6c AI verb ban; §5-6d 3-beat structure; dialogue bubble 15–32 chars."
+  },
+  {
+   "id": "N-18",
+   "citation": "Zehan Li, Yutong Zhu, Siyang Wu, Honglin Bao, James Evans (2026) Narrative Flattening: How Post-Training Compresses Thematic, Affective and Stylistic Diversity (EMNLP 2026)",
+   "url": "https://aclanthology.org/2026.emnlp-main.2433/",
+   "year": 2026,
+   "license": "ACL anthology",
+   "domain": "fiction",
+   "signal": "Matched story continuation over OLMo 32B checkpoints: post-training compresses thematic motion, affective prevalence and linguistic diversity; high-intensity emotion → neutrality; stylistic diversity shrinks."
+  },
+  {
+   "id": "N-19",
+   "citation": "Jenna Russell, Rishanth Rajendhran, Chau Minh Pham, Mohit Iyyer, John Wieting (2026) StoryScope (arXiv:2604.03136)",
+   "url": "https://arxiv.org/abs/2604.03136",
+   "year": 2026,
+   "license": "preprint",
+   "domain": "fiction",
+   "signal": "278 Gemini stories: narrative structure features are largely orthogonal to surface prose artifacts that LAMP-style edits target — editing out clichés does not change structural narrative choices. Keep prose edits separate from structure gates."
+  },
+  {
+   "id": "N-06",
+   "citation": "Dhruv Roongta, Harsha Gaddipati, Anh Tuan Huynh (2026) SlopBench (arXiv:2609.33905)",
+   "url": "https://arxiv.org/abs/2609.33905",
+   "year": 2026,
+   "license": "preprint",
+   "domain": "corpus-benchmark",
+   "signal": "18 models × 112 tasks × up to 10 = 19,928 outputs; 4 hand-checkable axes: length inflation, repeated openers, paragraph rhythm flattening, lexical tells; no stable weighting exists — report axes separately, never as one score."
+  },
+  {
+   "id": "N-31",
+   "citation": "김순영 (2012) 영한 번역에 나타난 번역투 문장 (새국어생활 22(1), 국립국어원)",
+   "url": "https://www.korean.go.kr/nkview/nklife/2012_1/22_0105.pdf",
+   "year": 2012,
+   "license": "국립국어원",
+   "domain": "korean-prose",
+   "signal": "Canonical Korean translationese typology: have→가지다, literal passive, plural -들 from -s, preposition phrases ~에 관하여/~로부터/~에 의해/~를 통해, tense; deliberate and unconscious uses differ."
+  },
+  {
+   "id": "N-32",
+   "citation": "최유숙 (2023) 한국어 번역 투의 기능과 의미 고찰 (어문론집 93:395–421)",
+   "url": "https://doi.org/10.15565/jll.2023.3.93.395",
+   "year": 2023,
+   "license": "DOI",
+   "domain": "korean-prose",
+   "signal": "Counter-evidence: translationese has its own function and meaning and should not be policed by origin alone; context/genre-sensitive approach."
+  },
+  {
+   "id": "N-33",
+   "citation": "오미형 (2015) 번역투 인지가능성과 가독성에 대한 소고 (통역과 번역 17(1):65–88)",
+   "url": "https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART001982220",
+   "year": 2015,
+   "license": "KCI",
+   "domain": "korean-prose",
+   "signal": "Counter-evidence: 31 college students judged 27 sentences — syntactic translationese did not necessarily lower perceived readability."
+  },
+  {
+   "id": "N-38",
+   "citation": "김지혜 (2026) 대학 글쓰기에서 새롭게 발견되는 영어 번역 투의 문법적 검토",
+   "url": "https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003336049",
+   "year": 2026,
+   "license": "KCI",
+   "domain": "korean-prose",
+   "signal": "Counter-evidence: new English-based translationese is a grammatical difference (subject realization, animacy hierarchy, cohesion) rather than a norm error — recommend awareness, not normative correction."
+  },
+  {
+   "id": "N-45",
+   "citation": "bareun.ai — 바른 3.5.0+ 공공언어·문장 단위 점검 문서",
+   "url": "https://bareun.ai/docs/ko/3.5.0/howtouse/public-language",
+   "year": 2026,
+   "license": "docs",
+   "domain": "linter-tool",
+   "signal": "CONFIRM block: context-dependent prescriptions (~에 의해 ~되다 → active, ~게 되다, plural -들) are proposed only and never edit the text; public-term refinement ~170 words."
+  },
+  {
+   "id": "N-12",
+   "citation": "Hyeonchu Park, Gahye Jeong, Bugeun Kim (2026) Style as a Confound: False Positives in AI Detection (EMNLP 2026 Industry)",
+   "url": "https://aclanthology.org/2026.emnlp-industry.109/",
+   "year": 2026,
+   "license": "ACL anthology",
+   "domain": "academic",
+   "signal": "135,389 professional editing pairs, 13 detectors: human FPR 0.0–100.0%; the same edit raises AI scores in some detectors and lowers them in others."
+  },
+  {
+   "id": "N-13",
+   "citation": "Weixin Liang et al. (2023) GPT detectors are biased against non-native English writers",
+   "url": "https://arxiv.org/abs/2304.02819",
+   "year": 2023,
+   "license": "preprint",
+   "domain": "academic",
+   "signal": "7 detectors on 91 human TOEFL essays: average FPR 61.22%; at least one flags 97.80%; self-edit prompt cuts detection 100%→13%."
+  },
+  {
+   "id": "N-14",
+   "citation": "Ahmad R Pratama (2025) The accuracy-bias trade-offs in AI text detection tools",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12453642/",
+   "year": 2025,
+   "license": "PMC",
+   "domain": "academic",
+   "signal": "GPTZero 97.22% acc/0% FPR; ZeroGPT 64.35%/16.67%; DetectGPT 54.63%/31.94%; 44.44% of human abstracts flagged by at least one tool."
+  },
+  {
+   "id": "N-15",
+   "citation": "Yicheng Sun, Yihan Liao, Xiaoxue Ma (2026) Trusting AI to detect AI? (Computers & Education)",
+   "url": "https://doi.org/10.1016/j.compedu.2026.105616",
+   "year": 2026,
+   "license": "DOI",
+   "domain": "academic",
+   "signal": ">280,000 samples, 13 detectors: systematic failure on engineering code and short-form coursework; STEM formulaic style is algorithmically biased."
+  },
+  {
+   "id": "N-16",
+   "citation": "Mustafa Tüker, Mahmut Sinecen, Mehmet Taha Eser (2026) Measurement Validity of AI-Text Detection in Turkish Academic Texts",
+   "url": "https://dergipark.org.tr/en/pub/sjmakeu/article/2033004",
+   "year": 2026,
+   "license": "journal",
+   "domain": "corpus-benchmark",
+   "signal": "50,913 human docs + 2,398 variants: deployed system recall 0.8603 but 35.0% human false flag; deeply mixed text lowest recall."
+  },
+  {
+   "id": "N-29",
+   "citation": "DaleSeo/korean-skills — translation-ese patterns",
+   "url": "https://github.com/DaleSeo/korean-skills",
+   "year": 2026,
+   "license": "MIT (NOT adopted: thresholds contradict own corpus)",
+   "domain": "korean-prose",
+   "signal": "Patterns ~에 대해 (2+/paragraph), ~를 통해 (3+/paragraph), ~에 있어(서), ~되어진다 — labelled '경험적' with no statistics; cautionary example only."
+  },
+  {
+   "id": "N-27",
+   "citation": "ongsi2/munchekit (문체킷)",
+   "url": "https://github.com/ongsi2/munchekit",
+   "year": 2026,
+   "license": "MIT",
+   "domain": "korean-prose",
+   "signal": "Design principle adopted: lint never edits; fix only when meaning-safe; refuse to add claims the text did not have (건강한·안전한 etc.); if meaning could change, do not auto-fix."
+  },
+  {
+   "id": "N-25",
+   "citation": "Wikipedia:Signs of AI writing (WikiProject AI Cleanup)",
+   "url": "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing",
+   "year": 2025,
+   "license": "CC BY-SA",
+   "domain": "linter-tool",
+   "signal": "Descriptive field guide: tailing present-participle clauses, importance puffery, 25-word list (additionally, crucial, delve, pivotal, tapestry, testament, underscore …); em dash demoted to a 'historical indicator'."
+  },
+  {
+   "id": "AU-03",
+   "citation": "WhoSia — humanize-korean SKILL.md v2.5.4",
+   "url": "local:user-skills/humanize-korean/SKILL.md",
+   "year": 2026,
+   "license": "internal",
+   "domain": "korean-prose",
+   "signal": "10 categories × 86 patterns, 197 lexicon entries, change-rate 30/50% guard, P5 modality-preservation (deontic/hedge) — prior art for the semantic-marker guard."
+  },
+  {
+   "id": "AU-02",
+   "citation": "WhoSia — slop_gate v1.2 draft (DSP-062, BLOCKED)",
+   "url": "https://app.notion.com/p/444ef561cf928168b83ef826ef2fdc4c",
+   "year": 2026,
+   "license": "internal",
+   "domain": "linter-tool",
+   "signal": "v1.2 draft: terms_ko 64→542, AST-* 42 items pending user choice, B1–B4 blocked. v1.2.1 does NOT include or alter the v1.2 draft decisions."
+  }
+ ],
+ "rules": {
+  "ko_em_dash_density": {
+   "group": "ko_density",
+   "modes": [
+    "paper",
+    "novel",
+    "shorts"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "chars_per_dash_warn": 500,
+    "chars_per_dash_fix": 300,
+    "min_chars": 500
+   },
+   "rationale": "pebblous korean-tech-writing T1 실측(한국어 장문 리포트 5편 139k자: 줄표 545→291, 256→477자당 1개)과 Freeburg 2026(사람 em dash 3.23/1k words, 범위 0.33–17.12)에 따라 본문 500자당 1개 미만을 사람 범위로 본다. 300–500자당 1개면 warn, 300자당 1개 이상이면 warn+fix — warn 고정, 자동 수정 금지. 제목·표·인용·코드 제외. 라이선스 NOASSERTION 저장소는 수치 인용만(코드 복제 0).",
+   "sources": [
+    "N-30",
+    "N-17"
+   ],
+   "source_urls": [
+    "https://github.com/pebblous/korean-tech-writing/blob/main/docs/ai-tells.md",
+    "https://arxiv.org/abs/2603.27006"
+   ]
+  },
+  "ko_long_sentence_deficit": {
+   "group": "ko_density",
+   "modes": [
+    "paper"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "sentence_chars": 100,
+    "ratio_warn": 0.04,
+    "min_sentences": 5
+   },
+   "rationale": "hanlint 실측: 사람 1.55M 문장은 100자+ 문장이 4.6–15.5%인데 기계 글은 0.2–0.3%(15–23배 결핍). im-not-ai 자체 코퍼스도 8.1 vs 91.3/1k. 4% 미만이면 warn, 처방은 '인접 문장 잇기'만, 내용 추가 금지(저자 보고 수치라 warn 전용 — 재확인 전).",
+   "sources": [
+    "N-26",
+    "AU-11"
+   ],
+   "source_urls": [
+    "https://github.com/eddmpython/hanlint",
+    "https://github.com/epoko77-ai/im-not-ai"
+   ]
+  },
+  "ko_comma_density": {
+   "group": "ko_density",
+   "modes": [
+    "paper"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "commas_per_1k_warn": 42.0,
+    "comma_sentence_ratio_warn": 0.36,
+    "min_sentences": 5,
+    "min_chars": 200
+   },
+   "rationale": "im-not-ai 대조: 쉼표 49.1 vs 33.4(1.5배)와 KatFish(한국어 2,094편) '쉼표 포함 문장 LLM 61% vs 사람 26%'에서 출발. 쉼표 42/1k자 이상 그리고 쉼표 포함 문장 36% 이상이면 warn. 인용문·수치 쉼표(1,234) 제외.",
+   "sources": [
+    "AU-11",
+    "AU-28"
+   ],
+   "source_urls": [
+    "https://github.com/epoko77-ai/im-not-ai",
+    "https://github.com/Shinwoo-Park/katfishnet"
+   ]
+  },
+  "ko_discourse_opener_tick": {
+   "group": "ko_discourse",
+   "modes": [
+    "paper"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "ticks": [
+     {
+      "key": "geudaeum",
+      "label": "문두 '그다음'",
+      "pattern": "^[\\s\"'“‘(\\[]*그다음",
+      "threshold": 2,
+      "fix": "문두 '그다음'을 반복하지 말고 시간·인과 연결로 다시 이으세요."
+     },
+     {
+      "key": "cheot_beonjjae",
+      "label": "문두 '첫 번째는'",
+      "pattern": "^[\\s\"'“‘(\\[]*첫\\s*번째는",
+      "threshold": 2,
+      "fix": "산문의 '첫 번째는' 나열을 줄이고 문단 흐름으로 잇으세요."
+     },
+     {
+      "key": "iyu_yeogi",
+      "label": "'~하는 이유가 여기 있다'",
+      "pattern": "이유가\\s*여기\\s*있",
+      "threshold": 2,
+      "fix": "'~하는 이유가 여기 있다'를 지우고 이유를 직접 서술하세요."
+     },
+     {
+      "key": "pyeon_natda",
+      "label": "'~하는 편이 낫다'",
+      "pattern": "편이\\s*낫(?:다|습니다|아요|고|다는|다고)",
+      "threshold": 2,
+      "fix": "'~하는 편이 낫다'를 '~하는 쪽이 맞다'처럼 한 번만 쓰거나 직접 명령문으로 쓰세요."
+     },
+     {
+      "key": "selmida",
+      "label": "'~인 셈이다'",
+      "pattern": "셈(?:이다|입니다|이었다|이라고|이란)",
+      "threshold": 2,
+      "fix": "'~인 셈이다'를 지우고 결론을 직접 쓰세요."
+     }
+    ]
+   },
+   "rationale": "hanlint(사람 1.55M 문장 vs 기계 360편, 1천 문장당): '~하는 이유가 여기 있다' 0.01 vs 6.30(630배), 문두 '그다음' 0.06 vs 6.93(116배), 산문 '첫 번째는' 0.22 vs 9.14(42배), '~하는 편이 낫다' 0.47 vs 16.07(34배), '~인 셈이다' 0.13 vs 4.10(32배). 문서당 2회 이상 warn(항목별), 인용 제외, 저자 보고 수치라 재확인 전 warn.",
+   "sources": [
+    "N-26"
+   ],
+   "source_urls": [
+    "https://github.com/eddmpython/hanlint"
+   ]
+  },
+  "ko_paper_excess_verb": {
+   "group": "ko_paper_verb",
+   "modes": [
+    "paper"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "verbs": {
+     "시사하": 2,
+     "강조하": 3
+    }
+   },
+   "rationale": "Aron Lee 2026: KCI 한국어 초록 398,296편에서 시사하다가 2026년 초록의 21.4%(기대 5.3%)로 상승 — 2018–2026 통시 패턴 최초 실측. 구슬·김가연·김병준 2026도 KCI 약 880,000편에서 시사한다·강조한다 증가를 확인. paper 모드에서 시사하* 문서당 2회 이상 warn, 강조하* 3회 이상 warn(강조하다는 독립 빈도 추정이 없어 더 보수적). 따옴표(인용) 제외. 현행 ko_ai_sisa(error)는 유지하되 skip_quotes.",
+   "sources": [
+    "N-10",
+    "N-34"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2609.07447",
+    "https://byungjunkim.com/files/paper31.pdf"
+   ]
+  },
+  "en_slop_phrase": {
+   "group": "en_slop",
+   "modes": [
+    "paper",
+    "novel"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "per_1000_words_warn": 2.0,
+    "min_words": 120
+   },
+   "rationale": "Antislop(Paech et al. 2025, arXiv:2510.15061; 모델 67종 창작 2,000편/모델): 상위 삼중어·단어는 모델의 68–98%에서 과대 표집. 어구 40개·단어 20개 목록은 Apache-2.0 공개 목록(antislop-sampler slop_phrases/slop_words 2025-04-07 상위 항목)에서 가져오고 arXiv 표 4·5와 대조했다. 영문 문서 1,000단어당 2회 이상 warn, 인용·코드 제외. 과교정 위험 중간(창작 어휘 금지는 목소리를 깎음) — warn 전용.",
+   "sources": [
+    "N-20",
+    "N-23"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2510.15061",
+    "https://github.com/sam-paech/antislop-sampler"
+   ]
+  },
+  "en_contrastive_struct": {
+   "group": "en_slop",
+   "modes": [
+    "paper",
+    "novel"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "doc_count_warn": 2
+   },
+   "rationale": "Antislop: 'It's not X, it's Y' 6.3배, slopsquid 구조 정규식 집계: 'Not just X, but Y' 4.0배, 'worth noting' 3.0배, 헤지('it could be argued' 등) 2.5배, 감탄 마커 5.0배(라이선스 NONE — 수치 인용만, 코드 복제 0). 문서당 2회 이상 warn. 기존 en_not_only_but_also·en_worth_noting(error)와 함께 동작한다.",
+   "sources": [
+    "N-20",
+    "N-24"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2510.15061",
+    "https://github.com/QRY91/slopsquid"
+   ]
+  },
+  "shorts_same_ending_run": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "run_warn": 4
+   },
+   "rationale": "IsaacEryn humanizer-ko spoken-scripts: 4문장 이상 연속 ~습니다/~입니다는 기계 낭독처럼 들린다. SHORTS_V4 v4.8 §5-6(Spoken Dialogue Humanizing), N-46(내레이션 text-read-aloud tone). warn 전용.",
+   "sources": [
+    "AU-19",
+    "AU-08",
+    "N-46"
+   ],
+   "source_urls": [
+    "https://github.com/IsaacEryn/humanizer-ko",
+    "https://drive.google.com/open?id=17W0_xMaawRtMg2v9srOpxqVVIA6R1GEX",
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  },
+  "shorts_spoken_mix": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "min_sentences": 8,
+    "ratio_min": 0.25,
+    "ratio_max": 0.3333
+   },
+   "rationale": "IsaacEryn spoken-scripts: 격식 대본에서 ~죠/~거든요/~인데요를 1/4–1/3 비율로 섞고 주장·수치·결론은 격식체 유지. SHORTS_V4 v4.8 §5-6. 8문장 이상일 때 비율이 1/4–1/3 밖이면 warn(초안 임계).",
+   "sources": [
+    "AU-19",
+    "AU-08"
+   ],
+   "source_urls": [
+    "https://github.com/IsaacEryn/humanizer-ko",
+    "https://drive.google.com/open?id=17W0_xMaawRtMg2v9srOpxqVVIA6R1GEX"
+   ]
+  },
+  "shorts_abbrev_spelling": {
+   "group": "shorts_spoken",
+   "modes": [
+    "shorts"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "patterns": [
+     "(?<![A-Za-z0-9])[A-Z]_[A-Z0-9](?![A-Za-z0-9])",
+     "(?<![A-Za-z])ETC(?![A-Za-z])"
+    ]
+   },
+   "rationale": "N-46: 내레이션 결함 — 약어를 단어로 읽음(K_A→'ka', ETC→'et cetera'). 쇼츠 대본에서 내레이터가 읽을 약어 표기를 warn.",
+   "sources": [
+    "N-46",
+    "AU-08"
+   ],
+   "source_urls": [
+    "https://mededu.jmir.org/2025/1/e80084"
+   ]
+  },
+  "narrative_flattening": {
+   "group": "narrative_flattening",
+   "modes": [
+    "novel"
+   ],
+   "severity": "warn",
+   "auto_fix": false,
+   "thresholds": {
+    "narrative_min_sentences": 8,
+    "narrative_affect_width_warn": 0.5,
+    "narrative_transition_min_types": 1,
+    "narrative_opening_dominant_warn": 0.75,
+    "new_topic_jaccard": 0.08
+   },
+   "rationale": "Li, Zhu, Wu, Bao, Evans 2026(EMNLP, Narrative Flattening): 후학습이 주제 이동성·정서 보급·언어 다양성을 압축. Russell et al. 2026(StoryScope): 표면 문체 첨삭은 인과 선형성 같은 구조 선택을 바꾸지 않는다 — 문체 첨삭은 구조 검사기와 분리 실행한다. 세 지표(정서 극성 폭·주제 전환 유형 다양도·문장 첫머리 유형)는 warn 전용 초안이며, 정서 어휘 목록은 결정적 프록시다.",
+   "sources": [
+    "N-18",
+    "N-19"
+   ],
+   "source_urls": [
+    "https://aclanthology.org/2026.emnlp-main.2433/",
+    "https://arxiv.org/abs/2604.03136"
+   ]
+  },
+  "verify_gates": {
+   "group": "revision_guard",
+   "modes": [
+    "all"
+   ],
+   "severity": "mixed",
+   "auto_fix": false,
+   "thresholds": {
+    "revision_max_passes": 1,
+    "semantic_markers": 8,
+    "over_edit_min_chars": 150,
+    "over_edit_ratio": 0.3,
+    "global_change_max": 0.5
+   },
+   "rationale": "전체 윤문 1회 상한 — 2회째는 새 증거 + 다른 모델 계열 심판(또는 사람 A/B)일 때만(arXiv:2612.40127: 사람은 깊게 고친 끝을 8.0%만 선택). 윤문 뒤 의미 표지 8종(부정·못/당위/가능/추정/예정/아직/확인/완료) 감소=error·증가=warn, 150자+ 문장 30% 이상 변경=warn, 전체 50% 이상=error. korean-auditor --pair 개념의 clean-room 구현.",
+   "sources": [
+    "N-07",
+    "N-28",
+    "AU-03"
+   ],
+   "source_urls": [
+    "https://arxiv.org/abs/2612.40127",
+    "https://github.com/rudalsgecko/korean-auditor"
+   ]
+  }
+ },
+ "anchors": {
+  "anchor_1_falsified_blanket_bans": {
+   "terms": [
+    "ko_trans_through",
+    "ko_trans_daehae"
+   ],
+   "rationale": "~에 대해·~를 통해·것이다는 일괄 금지가 아니라 문단 3회+ 밀집만: 사람 글이 오히려 잦다는 반증 3건 — im-not-ai 대조(~에 대해 3×, ~를 통해 2.5–3×, 것이다 2×), 최유숙 2023, 오미형 2015(및 김지혜 2026). paper 모드는 문단 3회+ 밀집만 warn(paper_para_density=3).",
+   "sources": [
+    "AU-11",
+    "N-32",
+    "N-33",
+    "N-38"
+   ]
+  },
+  "anchor_2_ko_ai_sisa": {
+   "terms": [
+    "ko_ai_sisa"
+   ],
+   "rationale": "KCI 한국어 초록 398,296편에서 시사하다 21.4%(기대 5.3%) 상승(N-10), KCI 약 880,000편 증가(N-34) — 기존 error 유지, skip_quotes.",
+   "sources": [
+    "N-10",
+    "N-34",
+    "N-05"
+   ]
+  },
+  "anchor_3_ko_trans_double": {
+   "terms": [
+    "ko_trans_double"
+   ],
+   "rationale": "국립국어원 새국어생활·김순영 2012 영한 번역투 유형론의 이중 피동 범주(N-31) — 명백한 이중 피동만 error.",
+   "sources": [
+    "N-31",
+    "N-32",
+    "N-33"
+   ]
+  }
+ }
+}

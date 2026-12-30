@@ -98,6 +98,52 @@ Citations in `SKILL.md`, `references/classics.md`, and the `classic` field of ga
 published works whose identifiers (DOI/ISBN) were verified against Crossref and OpenLibrary.
 No copyrighted text from those works is reproduced; titles and bibliographic facts are cited under fair use.
 
+## 14. slop_gate v1.2.1 — prose gate sources (2026-12-30)
+
+`slop_gate/` (v1.2.1) adds Korean/English prose rules. Evidence and rule rationales live in
+`slop_gate/sources_registry.json`. Licenses were checked 2026-12-30.
+
+### Lists adopted with license
+- **sam-paech/antislop-sampler** — Apache-2.0
+  (<https://github.com/sam-paech/antislop-sampler>): the top-40 phrase list and top-20 word list
+  from `slop_phrases_2025-04-07.json` / `slop_words_2025-04-07.json` are embedded in
+  `slop_gate/rules_kr_en.json` (`v121_rules.en_slop_phrase`) and cross-checked against Antislop
+  paper Tables 4–5. No code copied. © the antislop-sampler authors, Apache-2.0.
+- **WhoSia/C3X `research/active/writing_agentic/slop_lint.py` v1.0.0** (commit `c30fa44`,
+  first-party) — vendored unmodified as `slop_gate/slop_lint_v1.py` for masking / paragraph /
+  sentence helpers; same author as this repository.
+
+### Idea, statistic or concept only (no code or list copied)
+| Project | License (2026-12-30) | What was used |
+|---|---|---|
+| eddmpython/hanlint | MIT | Korean sentence statistics → `ko_long_sentence_deficit`, `ko_discourse_opener_tick` |
+| epoko77-ai/im-not-ai | MIT | comma / long-sentence statistics and falsifications → `ko_comma_density`, anchor ① |
+| IsaacEryn/humanizer-ko | MIT | spoken-scripts ending run and 1/4–1/3 mix → `shorts_same_ending_run`, `shorts_spoken_mix` |
+| rudalsgecko/korean-auditor | MIT | `--pair` meaning-marker / over-edit concept (clean-room re-implementation in `verify_gates.py`) |
+| ongsi2/munchekit | MIT | "lint never edits / do not add claims" design principle |
+| DaleSeo/korean-skills | MIT | surveyed; thresholds rejected as contradicting own corpus |
+| pebblous/korean-tech-writing | NOASSERTION | em-dash thresholds and T1 statistics (numbers cited only) |
+| QRY91/slopsquid | NONE | structural regex frequencies (numbers cited only) |
+| Shinwoo-Park/katfishnet | none | comma sentence share 61% vs 26% (methodology citation only) |
+| sam-paech/slop-score | NOASSERTION | not adopted (context only) |
+| Burntgogi/ai-slop-thresher | SPL-P 1.2 §6 | not adopted (reference only) |
+| yerimoh/ScientificSlop, jiwonMe/slopsans-kr | NONE / NOASSERTION | not adopted (context only) |
+
+### Papers and public documents cited (facts cited, no text reproduced)
+Paech et al. 2025 Antislop (<https://arxiv.org/abs/2510.15061>, CC BY 4.0) · Lee, Fisher &
+Levinstein 2026 (<https://arxiv.org/abs/2612.40127>) · Aron Lee 2026
+(<https://arxiv.org/abs/2609.07447>) · 구슬·김가연·김병준 2026
+(<https://byungjunkim.com/files/paper31.pdf>) · Freeburg 2026
+(<https://arxiv.org/abs/2603.27006>) · Li et al. 2026 Narrative Flattening
+(<https://aclanthology.org/2026.emnlp-main.2433/>) · Russell et al. 2026 StoryScope
+(<https://arxiv.org/abs/2604.03136>) · Jones et al. 2025 JMIR
+(<https://mededu.jmir.org/2025/1/e80084>) · 김순영 2012 새국어생활 · 최유숙 2023 · 오미형 2015 ·
+김지혜 2026 · Roongta et al. 2026 SlopBench (<https://arxiv.org/abs/2609.33905>) · Park, Jeong &
+Kim 2026 (<https://aclanthology.org/2026.emnlp-industry.109/>) · Liang et al. 2023
+(<https://arxiv.org/abs/2304.02819>) · Pratama 2025 · Sun et al. 2026 · Tüker et al. 2026.
+Human golden fixtures: 현진건 「운수 좋은 날」(1924, public domain) excerpt and R. W. Emerson
+"Self-Reliance" (1841, public domain) excerpt, via Korean Wikisource / Project Gutenberg.
+
 ---
 
 ### How to add an attribution

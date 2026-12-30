@@ -13,7 +13,7 @@ metadata:
 A deterministic, zero-token **CS fundamentals gate** for AI coding work. It turns eight pillars of classic computer science into 8 executable gates (source gates `G1`–`G7` plus the directory/archive tree gate `G8_TREE_ENTROPY`) with line-level findings, a one-line fix, and the primary source that justifies the rule. Rules live in code (`gates/code_rigor.py`, `gates/tree_entropy.py`), not in a prompt you have to repeat; the failing line's `FIX:` is the only instruction you need at that moment.
 
 **When to use:** before committing or reviewing code; whenever you write loops, SQL, regex, exception handlers, secrets/config, or refactor; whenever a request sounds like "make it work quickly".
-**When not to use:** prose, design-only sketching with no code, or repos whose linter already enforces this (do not double-report).
+**When not to use:** design-only sketching with no code, or repos whose linter already enforces this (do not double-report). For prose there is a separate bundled gate: `python3 slop_gate/slop_gate.py <file> --mode paper|novel|email|shorts` (see `references/slop_gate.md`).
 
 ## The loop (do not skip a step)
 
@@ -157,7 +157,10 @@ A single weighted-sum score field (`score`, `weighted_score`, `total_score`, `co
 
 - `gates/code_rigor.py` — the checker for G1–G7 plus CLI dispatch (`check`, `check-tree`, `list`, `selftest`); stdlib only, read-only.
 - `gates/tree_entropy.py` — G8_TREE_ENTROPY (`check-tree`): directory walk, tree manifest parser, layout/scan-dedup checks.
-- `tests/test_code_rigor.py` — 128 unit tests. `python3 -m unittest discover -s tests`.
+- `slop_gate/` — **v1.2.1 prose gate** (bundled): `slop_gate.py` (CLI, `--mode paper|novel|email|shorts`), `rules_kr_en.json` (rule data 1.2.1), `flattening_signals.py` (v1.1.0 humanize + v1.2.1 metrics), `verify_gates.py` (single-pass revision cap + 8 semantic-marker diff + 30% over-edit), `sources_registry.json` (34 sources with canonical URLs), `README.md`.
+- `tests/test_slop_gate.py` — 40 unit tests for slop_gate v1.2.1 + `tests/fixtures/slop/` (human golden, clean, slop fixtures).
+- `references/slop_gate.md` — v1.2.1 rule table with thresholds and canonical source URLs.
+- `tests/test_code_rigor.py` — 128 unit tests (+ 40 in `tests/test_slop_gate.py` = 168). `python3 -m unittest discover -s tests`.
 - `tests/fixtures/g8/` — messy and clean tree manifests (`lab_messy.json` = 5 errors + 3 warnings, `lab_clean.json` = 0 findings).
 - `evals/` — before/after fixtures, `run_eval.py` (7 errors → 0), `trigger_check.py` (12/12).
 - `tools/jev-router/` — TypeScript strict candidate router (zero runtime deps) + compiled `dist/` + 31 tests.

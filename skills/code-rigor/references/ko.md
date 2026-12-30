@@ -78,6 +78,10 @@ LAB/
 - 실전 버그 수리: `.mjs/.cjs/.mts/.cts` 기본 검사, 한 줄 루프 `for (...) { ... }` 중괄호 깊이 누수 수정, 상수 그리드·`O(V+E)` 인접 순회 오탐 제거(진짜 `O(n²)`는 그대로 오류), 바깥 루프 헤더의 인라인 `ignore[GATE]` 주석이 내부 루프 라인 finding까지 적용.
 - `jev-router` 추가: `node tools/jev-router/dist/src/cli.js route candidates.json [--format json] [--max-active N]`. 고정 순서 `P0 게이트 → Pareto 비지배 → Minimax regret → Pruning-First 상한 → M37 3역할 법정`. `null` 축은 0으로 바꾸지 않고 보존하며, 단일 가중 합산 점수 필드가 있으면 거부한다. 레코드 스키마는 `schemas/decision_ledger.schema.json`.
 
+## slop_gate v1.2.1 — 산문 게이트 (번들)
+
+`slop_gate/`는 한·영 산문용 결정론적 0토큰 게이트다. `python3 slop_gate/slop_gate.py <파일> --mode paper|novel|email|shorts` · `python3 slop_gate/verify_gates.py --before <원문> --after <윤문본>`. v1.2.1 신규 규칙 7개(모두 warn 전용, 자동 수정 없음): `ko_em_dash_density`·`ko_long_sentence_deficit`·`ko_comma_density`·`ko_discourse_opener_tick`·`ko_paper_excess_verb`·`en_slop_phrase`·`en_contrastive_struct`. 근거 앵커 3개(`~에 대해`·`~를 통해` paper 문단 3회+ 밀집만 warn, `ko_ai_sisa` skip_quotes, `ko_trans_double`), `--mode shorts` 초안, `--mode novel` v2(서사 평탄화), 퇴고 1회 상한·의미표지 8종 diff·과잉 편집 30% 가드. 근거 URL·규칙 매핑은 `slop_gate/sources_registry.json`, 요약표는 `references/slop_gate.md`.
+
 ## 절대 금지
 
 - 게이트를 끄려고 계약을 지우거나, `except BaseException`으로 좁히거나, 빈 `try/except: pass`를 넣지 않는다.
