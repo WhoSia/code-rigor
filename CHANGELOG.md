@@ -20,6 +20,11 @@ All notable changes to code-rigor are recorded here. The format follows Keep a C
 
 ### Fixed
 
+- **G4 flagged prose strings as unscoped SQL.** `"Cannot delete from a read-only cache"` matched `\b(DELETE|UPDATE)\b` anywhere in the literal; the destructive keyword must now open a statement (string start or after `;`), so prose is ignored while `DELETE FROM users` and `SELECT 1; DELETE FROM users` still error.
+- **G5 missed hard-coded secrets assigned to attributes or string subscripts.** `self.api_key = "..."` and `cfg["api_key"] = "..."` were invisible because only plain `Name` targets were checked; attribute names and constant string keys are now matched against the secret-name pattern.
+- **G1 warned on membership tests over module-level set/dict constants.** A module-level `ALLOWED = {"a", "b"}` used as `x in ALLOWED` inside a function is an O(1) lookup, but only function-local/set-annotated names were recognized; module-level set/dict bindings now count (unless shadowed by a local), while module-level lists still warn.
+- Tests: `tests/test_code_rigor.py` 144 → 152 (169 with the 17 `tests/test_code_xray.py` cases); dogfood stays 0 errors, 6 warnings.
+
 - **G7 counted an `if/elif/.../else` ladder as 5+ nesting levels.** `elif` is parsed as a lone `If` in the parent `If`'s `orelse`; that sibling branch now keeps the parent's depth, so ordinary dispatch chains stop warning while `if`s nested inside a branch body still raise the depth. Dogfood of `gates/` drops 7 → 6 warnings.
 - **G7 emitted duplicate findings for nested functions.** `visit_function` recursed into every descendant found by `ast.walk` and so visited a function once per ancestor path (exponential for deeper nesting); each function node is now visited once.
 - **G1 missed loops inside Python `match` case bodies.** The explicit nesting walk pushed `body`/`orelse`/`finalbody` and exception-handler bodies only; `match` case bodies are now pushed at the match's own depth (a case is a branch, not a loop).
