@@ -182,6 +182,7 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
     LOOP_TYPES = (ast.For, ast.AsyncFor, ast.While)
     const_max = int(cfg.get("constant_loop_max", 64))
     module_ints, module_colls = _scope_constants(tree, const_max)
+    module_lookups = _module_lookup_names(tree)
 
     # G1: unbounded loop nesting depth and membership scans inside loops.
     # A small constant iterable (literal collection, range(literal), a scope constant) or an
@@ -189,9 +190,9 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
     # constant factor or a linear pass, so it does not deepen the O(n^k) count.
     for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))] + [tree]:
         # Walk only within this scope, not into nested function defs
-        lookup_names = _lookup_container_names(fn)
         fn_ints, fn_colls = _scope_constants(fn, const_max)
         shadowed = _local_binding_names(fn)
+        lookup_names = _lookup_container_names(fn) | (module_lookups - shadowed)
         scope_ints = {k: v for k, v in module_ints.items() if k not in shadowed}
         scope_colls = {k: v for k, v in module_colls.items() if k not in shadowed}
         scope_ints.update(fn_ints)
@@ -447,6 +448,21 @@ def _lookup_container_names(fn: ast.AST) -> set[str]:
                         names.add(t.id)
         if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and ann_is_lookup(n.annotation):
             names.add(n.target.id)
+    return names
+
+
+def _module_lookup_names(tree: ast.Module) -> set[str]:
+    """Module-level names bound to a set/dict literal or constructor (O(1) membership inside functions)."""
+    names: set[str] = set()
+    for n in _iter_scope_nodes(tree):
+        if isinstance(n, ast.Assign):
+            val = n.value
+            is_lookup = isinstance(val, (ast.Set, ast.Dict)) or (
+                isinstance(val, ast.Call) and isinstance(val.func, ast.Name) and val.func.id in ("set", "dict", "frozenset", "defaultdict", "Counter"))
+            if is_lookup:
+                for t in n.targets:
+                    if isinstance(t, ast.Name):
+                        names.add(t.id)
     return names
 
 
