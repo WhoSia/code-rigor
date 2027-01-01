@@ -1196,5 +1196,57 @@ class GateG8TreeEntropy(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+class Q456EdgeRegression(unittest.TestCase):
+    """Edge false-positive / bypass regressions fixed in Q456."""
+
+    def test_g1_module_level_set_constant_membership_is_clean(self):
+        src = ('ALLOWED = {"a", "b"}\n'
+               'def f(xs):\n'
+               '    out = []\n'
+               '    for x in xs:\n'
+               '        if x in ALLOWED:\n'
+               '            out.append(x)\n'
+               '    return out\n')
+        fs = gates_for(src)
+        self.assertFalse(has(fs, "G1_NESTED_SCAN"))
+
+    def test_g1_module_level_list_constant_membership_still_warns(self):
+        src = ('ORDER = ["a", "b"]\n'
+               'def f(xs):\n'
+               '    out = []\n'
+               '    for x in xs:\n'
+               '        if x in ORDER:\n'
+               '            out.append(x)\n'
+               '    return out\n')
+        fs = gates_for(src)
+        self.assertTrue(has(fs, "G1_NESTED_SCAN", "warning"))
+
+    def test_g4_prose_delete_from_is_not_sql(self):
+        src = 'def f():\n    raise ValueError("Cannot delete from a read-only cache")\n'
+        self.assertFalse(has(gates_for(src), "G4_SQL_UNSAFE"))
+
+    def test_g4_prose_update_set_is_not_sql(self):
+        src = 'def f():\n    log("failed to update set of rows")\n'
+        self.assertFalse(has(gates_for(src), "G4_SQL_UNSAFE"))
+
+    def test_g4_statement_after_semicolon_still_error(self):
+        src = "Q = 'SELECT 1; DELETE FROM users'\n"
+        self.assertTrue(has(gates_for(src), "G4_SQL_UNSAFE", "error"))
+
+    def test_g5_secret_assigned_to_attribute_error(self):
+        src = ('class C:\n'
+               '    def __init__(self):\n'
+               '        self.api_key = "sk-live-1234567890abcdef"\n')
+        self.assertTrue(has(gates_for(src), "G5_SECRET_OR_UNSAFE", "error"))
+
+    def test_g5_secret_assigned_to_string_subscript_error(self):
+        src = 'def f(cfg):\n    cfg["api_key"] = "sk-live-1234567890abcdef"\n'
+        self.assertTrue(has(gates_for(src), "G5_SECRET_OR_UNSAFE", "error"))
+
+    def test_g5_placeholder_attribute_secret_clean(self):
+        src = 'class C:\n    pass\nC.api_key = "changeme"\n'
+        self.assertFalse(has(gates_for(src), "G5_SECRET_OR_UNSAFE", "error"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
