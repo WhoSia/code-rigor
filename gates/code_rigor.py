@@ -324,7 +324,10 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             stmt = node.value
             upper = stmt.upper()
-            if (re.search(r"\b(UPDATE|DELETE)\b", upper) and not re.search(r"\bWHERE\b", upper)
+            # The keyword must open a SQL statement (string start or after `;`), so prose such as
+            # "cannot delete from a read-only cache" is not mistaken for unscoped SQL.
+            if (re.search(r"(?:^|[;\n])\s*(?:--[^\n]*\n\s*)*(?:UPDATE|DELETE)\b", upper)
+                    and not re.search(r"\bWHERE\b", upper)
                     and "{" not in stmt and "%s" not in stmt):
                 if len(stmt) < 500 and re.search(r"\b(FROM|SET)\s+", upper):
                     findings.append(_mk("G4_SQL_UNSAFE", "error", path, node_line(node),
