@@ -345,10 +345,11 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
             val = node.value
             if isinstance(val, ast.Constant) and isinstance(val.value, str):
                 for t in targets:
-                    if isinstance(t, ast.Name) and SECRET_NAME_RE.search(t.id):
+                    t_name = _assigned_name(t)
+                    if t_name is not None and SECRET_NAME_RE.search(t_name):
                         if len(val.value) >= cfg["min_secret_length"] and not PLACEHOLDER_RE.match(val.value):
                             findings.append(_mk("G5_SECRET_OR_UNSAFE", "error", path, node_line(node),
-                                                f"Hard-coded secret-like literal assigned to `{t.id}`.",
+                                                f"Hard-coded secret-like literal assigned to `{t_name}`.",
                                                 "Read the secret from an environment variable or a vault at runtime; rotate the committed value."))
                 if ABS_PATH_RE.match(val.value):
                     findings.append(_mk("G5_SECRET_OR_UNSAFE", "warning", path, node_line(node),
@@ -636,6 +637,17 @@ def _name_is_string_in_scope(fn: ast.AST, name: str) -> bool:
             if isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
                 return True
     return False
+
+
+def _assigned_name(target: ast.AST) -> str | None:
+    """Name a value is assigned to: `x`, `obj.attr`, or `mapping["key"]` (secret sink names)."""
+    if isinstance(target, ast.Name):
+        return target.id
+    if isinstance(target, ast.Attribute):
+        return target.attr
+    if isinstance(target, ast.Subscript) and isinstance(target.slice, ast.Constant) and isinstance(target.slice.value, str):
+        return target.slice.value
+    return None
 
 
 def _sql_literal_hint(node: ast.AST) -> str | None:
