@@ -455,14 +455,13 @@ def _module_lookup_names(tree: ast.Module) -> set[str]:
     """Module-level names bound to a set/dict literal or constructor (O(1) membership inside functions)."""
     names: set[str] = set()
     for n in _iter_scope_nodes(tree):
-        if isinstance(n, ast.Assign):
-            val = n.value
-            is_lookup = isinstance(val, (ast.Set, ast.Dict)) or (
-                isinstance(val, ast.Call) and isinstance(val.func, ast.Name) and val.func.id in ("set", "dict", "frozenset", "defaultdict", "Counter"))
-            if is_lookup:
-                for t in n.targets:
-                    if isinstance(t, ast.Name):
-                        names.add(t.id)
+        if not isinstance(n, ast.Assign):
+            continue
+        val = n.value
+        ctor = isinstance(val, ast.Call) and isinstance(val.func, ast.Name) and val.func.id in ("set", "dict", "frozenset", "defaultdict", "Counter")
+        if not (isinstance(val, (ast.Set, ast.Dict)) or ctor):
+            continue
+        names |= {t.id for t in n.targets if isinstance(t, ast.Name)}
     return names
 
 
