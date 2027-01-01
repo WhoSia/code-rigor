@@ -327,7 +327,7 @@ def _python_gates(src: str, path: str, cfg: dict[str, Any]) -> list[Finding]:
             upper = stmt.upper()
             # The keyword must open a SQL statement (string start or after `;`), so prose such as
             # "cannot delete from a read-only cache" is not mistaken for unscoped SQL.
-            if (re.search(r"(?:^|[;\n])\s*(?:--[^\n]*\n\s*)*(?:UPDATE|DELETE)\b", upper)
+            if (re.search(r"(?:^|[;\n])\s*(?:UPDATE|DELETE)\b", upper)
                     and not re.search(r"\bWHERE\b", upper)
                     and "{" not in stmt and "%s" not in stmt):
                 if len(stmt) < 500 and re.search(r"\b(FROM|SET)\s+", upper):
